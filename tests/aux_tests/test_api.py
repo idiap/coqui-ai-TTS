@@ -1,6 +1,8 @@
 from unittest.mock import Mock
 
 import pytest
+import torch
+from torch import nn
 
 from TTS.api import TTS
 
@@ -34,3 +36,17 @@ def test_voice_conversion_to_file_forwards_source_speaker():
     )
     synthesizer.save_wav.assert_called_once_with(wav=[0.0], path="converted.wav", pipe_out=None)
     assert path == "converted.wav"
+
+
+def test_new_models_follow_current_device():
+    """Models loaded later (e.g. by tts_with_vc) are moved to the device of already loaded ones."""
+    tts = TTS()
+    assert tts._target_device(gpu=False) is None
+    tts.synthesizer = nn.Linear(1, 1).to("meta")
+    assert tts._target_device(gpu=False) == torch.device("meta")
+
+
+def test_gpu_argument_deprecated():
+    tts = TTS()
+    with pytest.warns(DeprecationWarning, match="`gpu` is deprecated"):
+        assert tts._target_device(gpu=True) == "cuda"
