@@ -1055,7 +1055,7 @@ class Vits(BaseTTS):
         config: Coqpit,
         *,
         is_eval: bool = False,
-        samples: list[Any] | None = None,
+        samples: list[Any],
         verbose: bool = True,
     ) -> "DataLoader":
         # init dataloader
