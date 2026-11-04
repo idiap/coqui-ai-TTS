@@ -53,16 +53,6 @@ class LayerNorm2(nn.Module):
         return x.transpose(1, -1)
 
 
-class TemporalBatchNorm1d(nn.BatchNorm1d):
-    """Normalize each channel separately over time and batch."""
-
-    def __init__(self, channels, affine=True, track_running_stats=True, momentum=0.1):
-        super().__init__(channels, affine=affine, track_running_stats=track_running_stats, momentum=momentum)
-
-    def forward(self, x):
-        return super().forward(x.transpose(2, 1)).transpose(2, 1)
-
-
 class ActNorm(nn.Module):
     """Activation Normalization bijector as an alternative to Batch Norm. It computes
     mean and std from a sample data in advance and it uses these values

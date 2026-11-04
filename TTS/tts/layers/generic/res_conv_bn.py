@@ -1,20 +1,6 @@
 from torch import nn
 
 
-class ZeroTemporalPad(nn.Module):
-    """Pad sequences to equal lentgh in the temporal dimension"""
-
-    def __init__(self, kernel_size, dilation):
-        super().__init__()
-        total_pad = dilation * (kernel_size - 1)
-        begin = total_pad // 2
-        end = total_pad - begin
-        self.pad_layer = nn.ZeroPad2d((0, 0, begin, end))
-
-    def forward(self, x):
-        return self.pad_layer(x)
-
-
 class Conv1dBN(nn.Module):
     """1d convolutional with batch norm.
     conv1d -> relu -> BN blocks.

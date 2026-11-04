@@ -264,7 +264,6 @@ class TTS(nn.Module):
         speaker: str | None = None,
         language: str | None = None,
         speaker_wav: str | os.PathLike[Any] | list[str | os.PathLike[Any]] | None = None,
-        emotion: str | None = None,
         **kwargs,
     ) -> None:
         """Check if the arguments are valid for the model."""
@@ -275,8 +274,6 @@ class TTS(nn.Module):
             raise ValueError("Model is not multi-speaker but `speaker` is provided.")
         if not self.is_multi_lingual and language is not None:
             raise ValueError("Model is not multi-lingual but `language` is provided.")
-        if emotion is not None:
-            raise ValueError("Emotion can only be used with Coqui Studio models. Which is discontinued.")
 
     def tts(
         self,
@@ -284,7 +281,6 @@ class TTS(nn.Module):
         speaker: str | None = None,
         language: str | None = None,
         speaker_wav: str | os.PathLike[Any] | list[str | os.PathLike[Any]] | None = None,
-        emotion: str | None = None,
         split_sentences: bool = True,
         **kwargs,
     ):
@@ -301,8 +297,6 @@ class TTS(nn.Module):
             speaker_wav (str, optional):
                 Path to a reference wav file to use for voice cloning with supporting models like YourTTS.
                 Defaults to None.
-            emotion (str, optional):
-                Emotion to use for 🐸Coqui Studio models. If None, Studio models use "Neutral". Defaults to None.
             split_sentences (bool, optional):
                 Split text into sentences, synthesize them separately and concatenate the file audio.
                 Setting it False uses more VRAM and possibly hit model specific text length or VRAM limits. Only
@@ -313,7 +307,7 @@ class TTS(nn.Module):
         if self.synthesizer is None:
             msg = "The selected model does not support speech synthesis."
             raise RuntimeError(msg)
-        self._check_arguments(speaker=speaker, language=language, speaker_wav=speaker_wav, emotion=emotion, **kwargs)
+        self._check_arguments(speaker=speaker, language=language, speaker_wav=speaker_wav, **kwargs)
         wav = self.synthesizer.tts(
             text=text,
             speaker_name=speaker,
@@ -330,7 +324,6 @@ class TTS(nn.Module):
         speaker: str | None = None,
         language: str | None = None,
         speaker_wav: str | os.PathLike[Any] | list[str | os.PathLike[Any]] | None = None,
-        emotion: str | None = None,
         pipe_out=None,
         file_path: str = "output.wav",
         split_sentences: bool = True,
@@ -350,8 +343,6 @@ class TTS(nn.Module):
             speaker_wav (str, optional):
                 Path to a reference wav file to use for voice cloning with supporting models like YourTTS.
                 Defaults to None.
-            emotion (str, optional):
-                Emotion to use for 🐸Coqui Studio models. Defaults to "Neutral".
             pipe_out (BytesIO, optional):
                 Flag to stdout the generated TTS wav file for shell pipe.
             file_path (str, optional):

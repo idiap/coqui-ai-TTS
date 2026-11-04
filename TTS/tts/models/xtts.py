@@ -149,7 +149,6 @@ class Xtts(BaseTTS):
         super().__init__(config)
         self.mel_stats_path = None
         self.gpt_checkpoint = self.args.gpt_checkpoint
-        self.decoder_checkpoint = self.args.decoder_checkpoint  # TODO: check if this is even needed
         self.gpt_batch_size = self.args.gpt_batch_size
 
         self.gpt = None
