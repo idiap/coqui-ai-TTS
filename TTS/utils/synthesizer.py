@@ -223,13 +223,13 @@ class Synthesizer(nn.Module):
             self.encoder_checkpoint = self.tts_config.model_args.speaker_encoder_model_path
             self.encoder_config = self.tts_config.model_args.speaker_encoder_config_path
 
-        if tts_checkpoint.is_dir():
-            # We assume the model knows how to load itself from a directory
-            self.tts_model.load_checkpoint(self.tts_config, checkpoint_dir=tts_checkpoint, eval=True)
-        else:
-            self.tts_model.load_checkpoint(self.tts_config, checkpoint_path=tts_checkpoint, eval=True)
+        # We assume the model knows how to load itself from a directory
+        checkpoint_args: dict[str, Any] = {
+            "checkpoint_dir" if tts_checkpoint.is_dir() else "checkpoint_path": tts_checkpoint
+        }
+        self.tts_model.load_checkpoint(self.tts_config, **checkpoint_args, eval=True)
 
-        if self.encoder_checkpoint and hasattr(self.tts_model, "speaker_manager"):
+        if self.encoder_checkpoint and self.tts_model.speaker_manager is not None:
             self.tts_model.speaker_manager.init_encoder(self.encoder_checkpoint, self.encoder_config)
             self.tts_model._register_speaker_encoder()
 

@@ -15,6 +15,7 @@ from TTS.config import load_config
 from TTS.config.shared_configs import BaseDatasetConfig
 from TTS.tts.datasets import load_tts_samples
 from TTS.tts.models import setup_model
+from TTS.tts.models.base_tacotron import BaseTacotron
 from TTS.utils.generic_utils import ConsoleFormatter, select_device, setup_logger
 
 logger = logging.getLogger(__name__)
@@ -125,6 +126,9 @@ def compute_attention_masks(
 
     # load the model
     model = setup_model(config)
+    if not isinstance(model, BaseTacotron):
+        msg = f"Only Tacotron models are supported, got: {config.model}"
+        raise TypeError(msg)
     model.load_checkpoint(config, model_path, eval=True)
     model.to(device)
 
@@ -149,7 +153,7 @@ def compute_attention_masks(
             mel_input = to_device(mel_input, device)
             mel_lengths = to_device(mel_lengths, device)
 
-            model_outputs = model.forward(text_input, text_lengths, mel_input)
+            model_outputs = model(text_input, text_lengths, mel_input)
 
             alignments = model_outputs["alignments"].detach()
             for idx, alignment in enumerate(alignments):
