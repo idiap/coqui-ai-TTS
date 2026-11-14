@@ -13,7 +13,7 @@ from trainer.io import get_user_data_dir
 
 from TTS.config import load_config
 from TTS.utils.generic_utils import resolve_device
-from TTS.utils.manage import ModelManager
+from TTS.utils.manage import ModelItem, ModelManager
 from TTS.utils.sentence_splitters import BaseSentenceSplitter
 from TTS.utils.synthesizer import Synthesizer
 
@@ -211,8 +211,15 @@ class TTS(nn.Module):
             The vocoder paths are None if the model doesn't need a separate vocoder.
         """
         model_path, config_path, model_item = self.manager.download_model(model_name)
+        vocoder_path, vocoder_config_path = self._download_vocoder(model_item, vocoder_name)
+        return model_path, config_path, vocoder_path, vocoder_config_path
+
+    def _download_vocoder(
+        self, model_item: ModelItem, vocoder_name: str | None = None
+    ) -> tuple[Path | None, Path | None]:
+        """Download the vocoder for the given model, if it needs one."""
         if (default_vocoder := model_item.get("default_vocoder")) is None:
-            return model_path, config_path, None, None
+            return None, None
         if vocoder_name is None:
             vocoder_name = default_vocoder
         # A local vocoder model will take precedence if already specified in __init__
@@ -221,9 +228,9 @@ class TTS(nn.Module):
             and self.vocoder_path is not None
             and self.vocoder_config_path is not None
         ):
-            return model_path, config_path, Path(self.vocoder_path), Path(self.vocoder_config_path)
+            return Path(self.vocoder_path), Path(self.vocoder_config_path)
         vocoder_path, vocoder_config_path, _ = self.manager.download_model(vocoder_name)
-        return model_path, config_path, vocoder_path, vocoder_config_path
+        return vocoder_path, vocoder_config_path
 
     def load_model_by_name(self, model_name: str, vocoder_name: str | None = None) -> Synthesizer:
         """Download and load a released TTS or voice conversion model by name.
@@ -238,8 +245,9 @@ class TTS(nn.Module):
         Returns:
             The loaded model.
         """
-        model_path, config_path, vocoder_path, vocoder_config_path = self.download_model_by_name(
-            model_name, vocoder_name
+        model = self.manager.load_model(model_name)
+        vocoder_path, vocoder_config_path = self._download_vocoder(
+            self.manager.get_model_item(model_name), vocoder_name
         )
         common_args: dict[str, Any] = {
             "vocoder_checkpoint": vocoder_path,
@@ -249,12 +257,11 @@ class TTS(nn.Module):
         }
         # Model names have the form `<model_type>/<language>/<dataset>/<model>`
         if model_name.startswith("voice_conversion_models/"):
-            self.voice_converter = self._new_synthesizer(vc_checkpoint=model_path, vc_config=config_path, **common_args)
+            self.voice_converter = self._new_synthesizer(vc_model=model, **common_args)
             return self.voice_converter
         self.model_name = model_name
         self.synthesizer = self._new_synthesizer(
-            tts_checkpoint=model_path,
-            tts_config_path=config_path,
+            tts_model=model,
             encoder_checkpoint=self.encoder_path,
             encoder_config=self.encoder_config_path,
             **common_args,
