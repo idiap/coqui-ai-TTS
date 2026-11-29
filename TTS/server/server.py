@@ -22,6 +22,7 @@ except ImportError as e:
 
 from TTS.api import TTS
 from TTS.utils.generic_utils import ConsoleFormatter, setup_logger
+from TTS.utils.import_utils import is_torch_greater_or_equal
 from TTS.utils.manage import ModelManager
 
 logger = logging.getLogger(__name__)
@@ -299,9 +300,20 @@ def openai_tts():
 
     # here we ignore payload["model"] since its loaded at startup
 
-    def _save_audio(waveform, sample_rate, format_args):
+    def _save_audio(waveform, sample_rate, fmt, out_sample_rate=None):
         buf = io.BytesIO()
-        torchaudio.save(buf, waveform, sample_rate, **format_args)
+        if is_torch_greater_or_equal("2.9"):
+            # torchaudio.save hands off to torchcodec from torch 2.9, which ignores `format` and picks
+            # the container from the file extension, so saving to a BytesIO fails. Encode directly.
+            from torchcodec.encoders import AudioEncoder
+
+            AudioEncoder(waveform, sample_rate=sample_rate).to_file_like(buf, fmt, sample_rate=out_sample_rate)
+        elif fmt == "opus" and "ffmpeg" not in torchaudio.list_audio_backends():
+            # torchaudio's soundfile backend only writes Opus as ogg + encoding="opus", and does not resample
+            waveform = torchaudio.functional.resample(waveform, sample_rate, out_sample_rate)
+            torchaudio.save(buf, waveform, out_sample_rate, format="ogg", encoding="opus")
+        else:
+            torchaudio.save(buf, waveform, sample_rate, format=fmt)
         buf.seek(0)
         return buf
 
@@ -340,10 +352,12 @@ def openai_tts():
             return send_file(out, mimetype=mimetype)
 
         format_dispatch = {
-            "mp3": lambda: _save_audio(waveform, sample_rate, {"format": "mp3"}),
-            "opus": lambda: _save_audio(waveform, sample_rate, {"format": "ogg", "encoding": "opus"}),
-            "aac": lambda: _save_audio(waveform, sample_rate, {"format": "mp4", "encoding": "aac"}),  # m4a container
-            "flac": lambda: _save_audio(waveform, sample_rate, {"format": "flac"}),
+            "mp3": lambda: _save_audio(waveform, sample_rate, "mp3"),
+            # Opus in Ogg. torchcodec only encodes Opus at 8, 12, 16, 24 or 48 kHz; torchaudio's ffmpeg
+            # backend resamples, and its "ogg" picks libvorbis.
+            "opus": lambda: _save_audio(waveform, sample_rate, "opus", 48000),
+            "aac": lambda: _save_audio(waveform, sample_rate, "mp4"),  # m4a container
+            "flac": lambda: _save_audio(waveform, sample_rate, "flac"),
             "pcm": lambda: _save_pcm(waveform),
         }
 
