@@ -112,6 +112,8 @@ class Punctuation:
             text = suffix
             if prefix == "":
                 # We don't want to insert an empty string in case of initial punctuation
+                if idx == len(puncs) - 1 and suffix:
+                    splitted_text.append(suffix)
                 continue
             splitted_text.append(prefix)
             # if the text does not end with a punctuation, add it to the last item
