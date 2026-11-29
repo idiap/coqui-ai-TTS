@@ -40,9 +40,9 @@ abbreviations_fr = [
 ] + [
     (re.compile(f"\\b{x[0]}"), x[1])
     for x in [
-        ("Mlle", "mademoiselle"),
         ("Mlles", "mesdemoiselles"),
-        ("Mme", "Madame"),
+        ("Mlle", "mademoiselle"),
         ("Mmes", "Mesdames"),
+        ("Mme", "Madame"),
     ]
 ]
