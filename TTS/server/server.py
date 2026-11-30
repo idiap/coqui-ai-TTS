@@ -280,7 +280,7 @@ def openai_tts():
       "model": "tts-1",           # ignored, defaults to args.model_name
       "voice": "alloy",           # required: a speaker ID or a file/folder for voice cloning
       "input": "Hello world!",    # required text to speak
-      "response_format": "wav"    # optional: wav, opus, aac, flac, wav, pcm (alternative to format)
+      "response_format": "wav"    # optional: mp3 (default), wav, opus, aac, flac, pcm
     }
     """
     payload = request.get_json(force=True)
@@ -341,7 +341,7 @@ def openai_tts():
             "wav": "audio/wav",
             "mp3": "audio/mpeg",
             "opus": "audio/ogg",
-            "aac": "audio/aac",
+            "aac": "audio/mp4",  # AAC in an MP4/M4A container, not raw ADTS
             "flac": "audio/flac",
             "pcm": "audio/L16",
         }
