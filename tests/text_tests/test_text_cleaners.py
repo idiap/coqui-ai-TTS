@@ -3,6 +3,7 @@ import pytest
 from TTS.tts.utils.text.characters import Graphemes
 from TTS.tts.utils.text.cleaners import (
     english_cleaners,
+    french_cleaners,
     italian_cleaners,
     multilingual_cleaners,
     multilingual_phoneme_cleaners,
@@ -88,6 +89,20 @@ def test_italian_cleaners_numbers_and_abbreviations() -> None:
     text = "Alle 09:05 il Sig. Bianchi ha pagato €1.234,50 per 50%"
     expected = "alle 9 e cinque il signor bianchi ha pagato 1234 virgola 50 euro per 50 percento"
     assert italian_cleaners(text) == expected
+
+
+def test_french_plural_abbreviations() -> None:
+    assert french_cleaners("Mmes Durand et Mlles Petit") == "mesdames durand et mesdemoiselles petit"
+    assert french_cleaners("Mme Durand et Mlle Petit") == "madame durand et mademoiselle petit"
+    assert french_cleaners("MmeX") == "mmex"
+
+
+def test_french_dotted_abbreviations() -> None:
+    assert french_cleaners("En 52 av. J.-C. et 14 apr. J.-C.") == "en 52 avant jésus christ et 14 après jésus christ"
+    assert french_cleaners("12 av. Foch") == "12 avenue foch"
+    # "." in the abbreviation must only match a literal dot
+    assert french_cleaners("NxB.") == "nxb."
+    assert french_cleaners("N.B. ceci") == "nota bene ceci"
 
 
 def test_italian_cleaners_temperature_and_time() -> None:
