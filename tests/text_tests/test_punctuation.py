@@ -16,6 +16,8 @@ class PunctuationTest(unittest.TestCase):
             ("!!! Attention !!!", "Attention"),
             ("!!! Attention !!! This is just a ... test.", "Attention This is just a test"),
             ("!!! Attention! This is just a ... test.", "Attention This is just a test"),
+            ("!!! Attention", "Attention"),
+            ("... And now", "And now"),
         ]
 
     def test_get_set_puncs(self):
