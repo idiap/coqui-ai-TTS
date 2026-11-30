@@ -93,6 +93,16 @@ def test_italian_cleaners_numbers_and_abbreviations() -> None:
 
 def test_french_plural_abbreviations() -> None:
     assert french_cleaners("Mmes Durand et Mlles Petit") == "mesdames durand et mesdemoiselles petit"
+    assert french_cleaners("Mme Durand et Mlle Petit") == "madame durand et mademoiselle petit"
+    assert french_cleaners("MmeX") == "mmex"
+
+
+def test_french_dotted_abbreviations() -> None:
+    assert french_cleaners("En 52 av. J.-C. et 14 apr. J.-C.") == "en 52 avant jésus christ et 14 après jésus christ"
+    assert french_cleaners("12 av. Foch") == "12 avenue foch"
+    # "." in the abbreviation must only match a literal dot
+    assert french_cleaners("NxB.") == "nxb."
+    assert french_cleaners("N.B. ceci") == "nota bene ceci"
 
 
 def test_italian_cleaners_temperature_and_time() -> None:
