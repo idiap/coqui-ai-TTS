@@ -57,6 +57,13 @@ def test_expand_numbers() -> None:
     assert phoneme_cleaners("1" + "0" * 36) == "one" + " zero" * 36
 
 
+def test_expand_numbers_commas() -> None:
+    assert phoneme_cleaners("1,000,000") == "one million"
+    assert phoneme_cleaners("1,23,456") == "one hundred twenty-three thousand, four hundred fifty-six"
+    assert phoneme_cleaners("pages 3,4") == "pages three,four"
+    assert phoneme_cleaners("1,2,3") == "one,two,three"
+
+
 def test_hyphen_is_not_minus() -> None:
     assert english_cleaners("COVID-19 cases") == "covid nineteen cases"
     assert english_cleaners("Pages 10-20") == "pages ten twenty"
