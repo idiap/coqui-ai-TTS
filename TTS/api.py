@@ -302,7 +302,7 @@ class TTS(nn.Module):
                 Path to a reference wav file to use for voice cloning with supporting models like YourTTS.
                 Defaults to None.
             emotion (str, optional):
-                Emotion to use for 🐸Coqui Studio models. If None, Studio models use "Neutral". Defaults to None.
+                Legacy argument for Coqui Studio models. Only None is supported.
             split_sentences (bool, optional):
                 Split text into sentences, synthesize them separately and concatenate the file audio.
                 Setting it False uses more VRAM and possibly hit model specific text length or VRAM limits. Only
@@ -351,7 +351,7 @@ class TTS(nn.Module):
                 Path to a reference wav file to use for voice cloning with supporting models like YourTTS.
                 Defaults to None.
             emotion (str, optional):
-                Emotion to use for 🐸Coqui Studio models. Defaults to "Neutral".
+                Legacy argument for Coqui Studio models. Only None is supported.
             pipe_out (BytesIO, optional):
                 Flag to stdout the generated TTS wav file for shell pipe.
             file_path (str, optional):
@@ -370,6 +370,7 @@ class TTS(nn.Module):
             speaker=speaker,
             language=language,
             speaker_wav=speaker_wav,
+            emotion=emotion,
             split_sentences=split_sentences,
             **kwargs,
         )
