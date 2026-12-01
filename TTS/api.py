@@ -457,7 +457,12 @@ class TTS(nn.Module):
                 Additional arguments for the model.
         """
         wav = self.voice_conversion(
-            source_wav=source_wav, target_wav=target_wav, speaker=speaker, voice_dir=voice_dir, **kwargs
+            source_wav=source_wav,
+            target_wav=target_wav,
+            speaker=speaker,
+            voice_dir=voice_dir,
+            source_speaker=source_speaker,
+            **kwargs,
         )
         if self.voice_converter is not None:
             self.voice_converter.save_wav(wav=wav, path=file_path, pipe_out=pipe_out)
