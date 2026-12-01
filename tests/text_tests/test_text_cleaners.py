@@ -115,6 +115,18 @@ def test_italian_cleaners_temperature_and_time() -> None:
     assert italian_cleaners(text) == expected
 
 
+def test_italian_cleaners_degrees_without_unit() -> None:
+    text = "Fuori ci sono 30\N{DEGREE SIGN} all'ombra, ieri 25\N{DEGREE SIGN}."
+    expected = "fuori ci sono 30 gradi all'ombra, ieri 25 gradi."
+    assert italian_cleaners(text) == expected
+
+
+def test_italian_cleaners_degree_sign_as_ordinal() -> None:
+    text = "Il 1\N{DEGREE SIGN} maggio sono al 3\N{DEGREE SIGN} piano, con 30\N{DEGREE SIGN} fuori."
+    expected = "il 1\N{DEGREE SIGN} maggio sono al 3\N{DEGREE SIGN} piano, con 30 gradi fuori."
+    assert italian_cleaners(text) == expected
+
+
 @pytest.mark.parametrize(
     ("text", "lang", "expected"),
     [
