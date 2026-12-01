@@ -431,7 +431,7 @@ class Synthesizer(nn.Module):
                 wavs += [0] * PAD_SILENCE_SAMPLES
 
                 if return_dict:
-                    wav_duration_sec = len(waveform) / self.tts_config.audio["sample_rate"]
+                    wav_duration_sec = len(waveform) / self.output_sample_rate
                     segment = {
                         "id": len(segments),
                         "start": current_time,
@@ -440,7 +440,7 @@ class Synthesizer(nn.Module):
                     }
                     segments.append(segment)
                     current_time += wav_duration_sec
-                    current_time += PAD_SILENCE_SAMPLES / self.tts_config.audio["sample_rate"]
+                    current_time += PAD_SILENCE_SAMPLES / self.output_sample_rate
 
         else:
             outputs = self.tts_model.voice_conversion(
@@ -453,7 +453,7 @@ class Synthesizer(nn.Module):
 
         # compute stats
         process_time = time.time() - start_time
-        audio_time = len(wavs) / self.tts_config.audio["sample_rate"]
+        audio_time = len(wavs) / self.output_sample_rate
         logger.info("Processing time: %.3f", process_time)
         logger.info("Real-time factor: %.3f", process_time / audio_time)
         if return_dict:
