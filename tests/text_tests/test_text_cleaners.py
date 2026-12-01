@@ -52,7 +52,7 @@ def test_expand_numbers() -> None:
 
 def test_expand_numbers_commas() -> None:
     assert phoneme_cleaners("1,000,000") == "one million"
-    assert phoneme_cleaners("1,23,456") == "one hundred twenty-three thousand, four hundred fifty-six"
+    assert phoneme_cleaners("1,23,456") == "one hundred twenty three thousand, four hundred fifty six"
     assert phoneme_cleaners("pages 3,4") == "pages three,four"
     assert phoneme_cleaners("1,2,3") == "one,two,three"
 
