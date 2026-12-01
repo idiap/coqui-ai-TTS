@@ -121,6 +121,12 @@ def test_italian_cleaners_degrees_without_unit() -> None:
     assert italian_cleaners(text) == expected
 
 
+def test_italian_cleaners_degree_sign_as_ordinal() -> None:
+    text = "Il 1\N{DEGREE SIGN} maggio sono al 3\N{DEGREE SIGN} piano, con 30\N{DEGREE SIGN} fuori."
+    expected = "il 1\N{DEGREE SIGN} maggio sono al 3\N{DEGREE SIGN} piano, con 30 gradi fuori."
+    assert italian_cleaners(text) == expected
+
+
 @pytest.mark.parametrize(
     ("text", "lang", "expected"),
     [
