@@ -22,7 +22,7 @@ def _expand_num(n: int) -> str:
     return cast(str, _get_inflect().number_to_words(n))  # ty: ignore[invalid-argument-type]
 
 
-_comma_number_re = re.compile(r"([0-9][0-9\,]+[0-9])")
+_comma_number_re = re.compile(r"(?<![0-9,])([0-9]+(?:,[0-9]{2,3})*,[0-9]{3})(?![0-9])")
 _decimal_number_re = re.compile(r"([0-9]+\.[0-9]+)")
 _currency_re = re.compile(r"(£|\$|€|¥)([0-9\,\.]*[0-9]+)")
 _ordinal_re = re.compile(r"[0-9]+(st|nd|rd|th)")
