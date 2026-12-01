@@ -89,7 +89,7 @@ def _num2chinese(num: str, big=False, simp=True, o=False, twoalt=False) -> str:
                 intresult.append(ustr)
             else:
                 intresult.append(ustr + c_unit2[nu - 1])
-        result.append(revuniq(intresult).strip(c_basic[0]))
+        result.append(re.sub(c_basic[0] + "+", c_basic[0], revuniq(intresult)).strip(c_basic[0]))
     else:
         result.append(c_basic[0])
     if remainder:
