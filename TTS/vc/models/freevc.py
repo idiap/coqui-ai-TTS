@@ -304,7 +304,7 @@ class FreeVC(CloningMixin, BaseVC):
         if not self.use_spk:
             self.enc_spk = SpeakerEncoder(model_hidden_size=self.gin_channels, model_embedding_size=self.gin_channels)
         else:
-            self.load_pretrained_speaker_encoder()
+            self.enc_spk_ex = SpeakerEncoderEx()
 
         self.wavlm = get_wavlm()
 
@@ -318,13 +318,6 @@ class FreeVC(CloningMixin, BaseVC):
         state_dict = {k: v for k, v in state_dict.items() if not k.startswith("wavlm.")}
         state_dict.update({f"wavlm.{k}": v for k, v in self.wavlm.state_dict().items()})
         return super().load_state_dict(state_dict, strict=strict, assign=assign)
-
-    def load_pretrained_speaker_encoder(self):
-        """Load pretrained speaker encoder model as mentioned in the paper."""
-        logger.info("Loading pretrained speaker encoder model ...")
-        self.enc_spk_ex = SpeakerEncoderEx(
-            "https://github.com/coqui-ai/TTS/releases/download/v0.13.0_models/speaker_encoder.pt"
-        )
 
     def forward(
         self,
