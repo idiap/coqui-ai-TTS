@@ -848,7 +848,7 @@
         "multilingual": {
             "vctk": {
                 "freevc24": {
-                    "github_rls_url": "https://github.com/coqui-ai/TTS/releases/download/v0.13.0_models/voice_conversion_models--multilingual--vctk--freevc24.zip",
+                    "repo_id": "tts-hub/freevc24-vctk",
                     "description": "FreeVC model trained on VCTK dataset from https://github.com/OlaWod/FreeVC",
                     "default_vocoder": null,
                     "author": "Jing-Yi Li @OlaWod",
