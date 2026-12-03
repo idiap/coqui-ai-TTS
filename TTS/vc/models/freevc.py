@@ -1,5 +1,6 @@
 import logging
 import os
+from collections.abc import Mapping
 from typing import Any
 
 import librosa
@@ -21,7 +22,7 @@ from TTS.vc.layers.freevc import modules
 from TTS.vc.layers.freevc.commons import init_weights, rand_slice_segments
 from TTS.vc.layers.freevc.mel_processing import mel_spectrogram_torch
 from TTS.vc.layers.freevc.speaker_encoder.speaker_encoder import SpeakerEncoder as SpeakerEncoderEx
-from TTS.vc.layers.freevc.wavlm import get_wavlm
+from TTS.vc.layers.wavlm import get_wavlm
 from TTS.vc.models.base_vc import BaseVC
 from TTS.vocoder.models.hifigan_discriminator import DiscriminatorP
 
@@ -307,6 +308,17 @@ class FreeVC(CloningMixin, BaseVC):
 
         self.wavlm = get_wavlm()
 
+    def load_state_dict(self, state_dict: Mapping[str, Any], strict: bool = True, assign: bool = False):
+        """Load the state dict, keeping the pretrained WavLM weights.
+
+        Existing FreeVC checkpoints contain a copy of the frozen WavLM-Large weights in the key
+        format of the original WavLM implementation. They are identical to the weights loaded by
+        ``get_wavlm()``, so any ``wavlm.*`` keys in the state dict are ignored.
+        """
+        state_dict = {k: v for k, v in state_dict.items() if not k.startswith("wavlm.")}
+        state_dict.update({f"wavlm.{k}": v for k, v in self.wavlm.state_dict().items()})
+        return super().load_state_dict(state_dict, strict=strict, assign=assign)
+
     def load_pretrained_speaker_encoder(self):
         """Load pretrained speaker encoder model as mentioned in the paper."""
         logger.info("Loading pretrained speaker encoder model ...")
@@ -401,7 +413,7 @@ class FreeVC(CloningMixin, BaseVC):
         """
 
         with torch.no_grad():
-            c = self.wavlm.extract_features(y)[0]
+            c = self.wavlm(y).last_hidden_state
         c = c.transpose(1, 2)
         return c
 
