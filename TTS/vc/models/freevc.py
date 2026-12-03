@@ -311,12 +311,10 @@ class FreeVC(CloningMixin, BaseVC):
     def load_state_dict(self, state_dict: Mapping[str, Any], strict: bool = True, assign: bool = False):
         """Load the state dict, keeping the pretrained WavLM weights.
 
-        Existing FreeVC checkpoints contain a copy of the frozen WavLM-Large weights in the key
-        format of the original WavLM implementation. They are identical to the weights loaded by
-        ``get_wavlm()``, so any ``wavlm.*`` keys in the state dict are ignored.
+        FreeVC checkpoints don't include the frozen WavLM weights, which are loaded separately
+        by ``get_wavlm()``.
         """
-        state_dict = {k: v for k, v in state_dict.items() if not k.startswith("wavlm.")}
-        state_dict.update({f"wavlm.{k}": v for k, v in self.wavlm.state_dict().items()})
+        state_dict = {**state_dict, **{f"wavlm.{k}": v for k, v in self.wavlm.state_dict().items()}}
         return super().load_state_dict(state_dict, strict=strict, assign=assign)
 
     def forward(
