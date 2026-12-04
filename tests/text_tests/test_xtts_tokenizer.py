@@ -39,13 +39,16 @@ def test_english_times_and_negative_numbers(text: str, expected: str) -> None:
         ("Kartınızın 3. taksiti yarın.", "kartınızın üçüncü taksiti yarın."),
         ("15. yüzyılda yapıldı.", "onbeşinci yüzyılda yapıldı."),
         ("(3.) maddeye bakın.", "(üçüncü) maddeye bakın."),
+        ("3.taksit ödendi.", "üçüncütaksit ödendi."),
         # at the end of a sentence it is a cardinal, and the period stays
         ("Borcunuz 1500.", "borcunuz binbeşyüz."),
         ("Kalan tutar 250. Ödemeyi yarın yapabilirsiniz.", "kalan tutar ikiyüzelli. ödemeyi yarın yapabilirsiniz."),
         ("Kartın son 4 hanesi 1234. Doğru mu?", "kartın son dört hanesi binikiyüzotuzdört. doğru mu?"),
         ("Toplam 250. İade yarın yapılır.", "toplam ikiyüzelli. iade yarın yapılır."),
-        # known cost: an ordinal before a capitalised word is read as a cardinal
+        # an ordinal before a capitalised word is read as a cardinal: a cost for names,
+        # and numbered list items keep their pause
         ("2. Dünya Savaşı", "iki. dünya savaşı"),
+        ("1. Uygulamayı açın. 2. Şifrenizi girin.", "bir. uygulamayı açın. iki. şifrenizi girin."),
         # decimal comma
         ("Faiz oranı 3,5 oldu.", "faiz oranı üç virgül beş oldu."),
         ("Faiz yüzde 3,5.", "faiz yüzde üç virgül beş."),

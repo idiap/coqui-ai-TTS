@@ -475,7 +475,7 @@ _ordinal_re = {
     "nl": re.compile(r"([0-9]+)(de|ste|e)"),
     # A number and a period is an ordinal before a lowercase word ("3. taksit"). Before a
     # capitalised word or at the end of the text it ends a sentence ("Borcunuz 1500.").
-    "tr": re.compile(r"([0-9]+)(\.(?=[^\w\s]*\s+[^\w\s]*[a-zçğıöşüâîû])|inci|nci|uncu|üncü)"),
+    "tr": re.compile(r"([0-9]+)(\.(?=[^\w\s]*\s*[^\w\s]*[a-zçğıöşüâîû])|inci|nci|uncu|üncü)"),
     "hu": re.compile(r"([0-9]+)(\.|adik|edik|odik|edik|ödik|ödike|ik)"),
     "ko": re.compile(r"([0-9]+)(번째|번|차|째)"),
     "hi": re.compile(r"([0-9]+)(st|nd|rd|th)"),  # To check
