@@ -1,4 +1,5 @@
 import re
+from collections import deque
 from enum import Enum
 from typing import NamedTuple
 
@@ -139,25 +140,34 @@ class Punctuation:
         if not puncs:
             return text
 
-        # nothing have been phonemized, returns the puncs alone
-        if not text:
-            return ["".join(m.punc for m in puncs)]
+        result: list[str] = []
+        remaining = deque(text)
+        head_parts: deque[str] = deque([remaining.popleft()]) if remaining else deque()
 
-        current = puncs[0]
+        for idx, current in enumerate(puncs):
+            if not head_parts:
+                # nothing have been phonemized, returns the puncs alone
+                result.append("".join(m.punc for m in puncs[idx:]))
+                return result
 
-        if current.position == PuncPosition.BEGIN:
-            return cls._restore([current.punc + text[0]] + text[1:], puncs[1:])
+            if current.position == PuncPosition.BEGIN:
+                head_parts.appendleft(current.punc)
+            elif current.position == PuncPosition.END:
+                head_parts.append(current.punc)
+                result.append("".join(head_parts))
+                head_parts = deque([remaining.popleft()]) if remaining else deque()
+            elif not remaining:  # pragma: nocover
+                # a corner case where the final part of an intermediate
+                # mark (I) has not been phonemized
+                head_parts.append(current.punc)
+            else:
+                head_parts.append(current.punc)
+                head_parts.append(remaining.popleft())
 
-        if current.position == PuncPosition.END:
-            return [text[0] + current.punc] + cls._restore(text[1:], puncs[1:])
-
-        # POSITION == MIDDLE
-        if len(text) == 1:  # pragma: nocover
-            # a corner case where the final part of an intermediate
-            # mark (I) has not been phonemized
-            return cls._restore([text[0] + current.punc], puncs[1:])
-
-        return cls._restore([text[0] + current.punc + text[1]] + text[2:], puncs[1:])
+        if head_parts:
+            result.append("".join(head_parts))
+        result.extend(remaining)
+        return result
 
 
 # if __name__ == "__main__":
