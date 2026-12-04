@@ -116,6 +116,19 @@ def test_italian_cleaners_temperature_and_time() -> None:
 
 
 @pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("20\N{DEGREE SIGN}", "20 gradi"),
+        ("Oggi ci sono 20,5\N{DEGREE SIGN}.", "oggi ci sono 20 virgola 5 gradi."),
+        ("20 \N{DEGREE SIGN} fuori", "20 gradi fuori"),
+        ("20\N{DEGREE SIGN}F", "20\N{DEGREE SIGN}f"),
+    ],
+)
+def test_italian_cleaners_degree_sign(text: str, expected: str) -> None:
+    assert italian_cleaners(text) == expected
+
+
+@pytest.mark.parametrize(
     ("text", "lang", "expected"),
     [
         # Semicolon is replaced with comma for most languages
