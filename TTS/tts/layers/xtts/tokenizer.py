@@ -610,7 +610,7 @@ def expand_numbers_multilingual(text, lang="en"):
     return text
 
 
-def _keep_turkish_acronym(m):
+def _turkish_word_capital_i(m):
     word = m.group(0)
     if word.isupper() and not any(c in "ÇĞÖŞÜİ" for c in word):
         return word
@@ -621,9 +621,9 @@ def _turkish_capital_i(text):
     # str.lower() turns "I" into "i" and "İ" into "i" + U+0307, but in Turkish they are
     # the capitals of "ı" and "i". In mixed-case text, an all-caps word without a Turkish
     # letter keeps "i": it is usually an acronym ("IBAN", "ID") or Turkish typed without
-    # Turkish letters ("ACIL" for "ACİL").
+    # Turkish letters ("ACIL" for "ACİL"). Foreign words in title case get "ı" ("Instagram").
     if any(c.islower() for c in text):
-        text = re.sub(r"\w+", _keep_turkish_acronym, text)
+        text = re.sub(r"\w+", _turkish_word_capital_i, text)
     else:
         text = text.replace("I", "ı")
     return text.replace("İ", "i")

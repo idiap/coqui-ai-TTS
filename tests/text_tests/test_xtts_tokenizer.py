@@ -45,8 +45,10 @@ def test_english_times_and_negative_numbers(text: str, expected: str) -> None:
         ("IBAN numaranız hazır.", "iban numaranız hazır."),
         ("IBAN'ınızı aldım.", "iban'ınızı aldım."),
         ("ACIL durum hattı.", "acil durum hattı."),
-        # known cost: in text that is all upper case, acronyms get "ı" too
+        # known costs: acronyms in text that is all upper case, and foreign words in
+        # title case, get "ı" too
         ("IBAN NUMARANIZI SÖYLER MİSİNİZ?", "ıban numaranızı söyler misiniz?"),
+        ("Instagram hesabınızdan yazın.", "ınstagram hesabınızdan yazın."),
     ],
 )
 def test_turkish_capital_i(text: str, expected: str) -> None:
