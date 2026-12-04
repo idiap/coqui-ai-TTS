@@ -30,3 +30,24 @@ from TTS.tts.layers.xtts.tokenizer import multilingual_cleaners
 )
 def test_english_times_and_negative_numbers(text: str, expected: str) -> None:
     assert multilingual_cleaners(text, "en") == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # "I" is the capital of dotless "ı"
+        ("Işık yandı.", "ışık yandı."),
+        ("Iğdır ve Isparta.", "ığdır ve ısparta."),
+        ("IŞIK YANDI.", "ışık yandı."),
+        ("KIRMIZI IŞIKTA DUR.", "kırmızı ışıkta dur."),
+        ("İstanbul'a geldim.", "istanbul'a geldim."),
+        # in mixed-case text, all-caps words without a Turkish letter keep "i"
+        ("IBAN numaranız hazır.", "iban numaranız hazır."),
+        ("IBAN'ınızı aldım.", "iban'ınızı aldım."),
+        ("ACIL durum hattı.", "acil durum hattı."),
+        # known cost: in text that is all upper case, acronyms get "ı" too
+        ("IBAN NUMARANIZI SÖYLER MİSİNİZ?", "ıban numaranızı söyler misiniz?"),
+    ],
+)
+def test_turkish_capital_i(text: str, expected: str) -> None:
+    assert multilingual_cleaners(text, "tr") == expected
