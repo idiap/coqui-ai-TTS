@@ -30,3 +30,30 @@ from TTS.tts.layers.xtts.tokenizer import multilingual_cleaners
 )
 def test_english_times_and_negative_numbers(text: str, expected: str) -> None:
     assert multilingual_cleaners(text, "en") == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # a number and a period before a lowercase word is an ordinal
+        ("Kartınızın 3. taksiti yarın.", "kartınızın üçüncü taksiti yarın."),
+        ("15. yüzyılda yapıldı.", "onbeşinci yüzyılda yapıldı."),
+        ("(3.) maddeye bakın.", "(üçüncü) maddeye bakın."),
+        # at the end of a sentence it is a cardinal, and the period stays
+        ("Borcunuz 1500.", "borcunuz binbeşyüz."),
+        ("Kalan tutar 250. Ödemeyi yarın yapabilirsiniz.", "kalan tutar ikiyüzelli. ödemeyi yarın yapabilirsiniz."),
+        ("Kartın son 4 hanesi 1234. Doğru mu?", "kartın son dört hanesi binikiyüzotuzdört. doğru mu?"),
+        ("Toplam 250. İade yarın yapılır.", "toplam ikiyüzelli. iade yarın yapılır."),
+        # known cost: an ordinal before a capitalised word is read as a cardinal
+        ("2. Dünya Savaşı", "iki. dünya savaşı"),
+        # decimal comma
+        ("Faiz oranı 3,5 oldu.", "faiz oranı üç virgül beş oldu."),
+        ("Faiz yüzde 3,5.", "faiz yüzde üç virgül beş."),
+        ("Oran 2,05 oldu.", "oran iki virgül sıfır beş oldu."),
+        ("Tutar 1.250,75 lira.", "tutar binikiyüzelli virgül yetmişbeş lira."),
+        ("Aidat 150,00 lira.", "aidat yüzelli lira."),
+        ("Seçenekler 1,2,3 şeklinde.", "seçenekler bir,iki,üç şeklinde."),
+    ],
+)
+def test_turkish_numbers(text: str, expected: str) -> None:
+    assert multilingual_cleaners(text, "tr") == expected

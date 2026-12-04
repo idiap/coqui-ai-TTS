@@ -473,7 +473,9 @@ _ordinal_re = {
     "cs": re.compile(r"([0-9]+)\.(?=\s|$)"),  # In Czech, a dot is often used after the number to indicate ordinals.
     "ru": re.compile(r"([0-9]+)(-й|-я|-е|-ое|-ье|-го)"),
     "nl": re.compile(r"([0-9]+)(de|ste|e)"),
-    "tr": re.compile(r"([0-9]+)(\.|inci|nci|uncu|üncü|\.)"),
+    # A number and a period is an ordinal before a lowercase word ("3. taksit"). Before a
+    # capitalised word or at the end of the text it ends a sentence ("Borcunuz 1500.").
+    "tr": re.compile(r"([0-9]+)(\.(?=[^\w\s]*\s+[^\w\s]*[a-zçğıöşüâîû])|inci|nci|uncu|üncü)"),
     "hu": re.compile(r"([0-9]+)(\.|adik|edik|odik|edik|ödik|ödike|ik)"),
     "ko": re.compile(r"([0-9]+)(번째|번|차|째)"),
     "hi": re.compile(r"([0-9]+)(st|nd|rd|th)"),  # To check
@@ -518,6 +520,23 @@ def _remove_dots(m):
 def _expand_decimal_point(m, lang="en"):
     amount = m.group(1).replace(",", ".")
     return num2words(float(amount), lang=lang)
+
+
+# a decimal comma, but not a run of comma-separated numbers ("1,2,3")
+_decimal_comma_re = re.compile(r"(?<![0-9])(?<![0-9],)([0-9]+),([0-9]+)(?![0-9]|,[0-9])")
+
+
+def _expand_decimal_comma_tr(m):
+    # num2words reads Turkish decimals wrongly (3.5 -> "üçvirgülelli", 2.05 -> "ikivirgüldört"),
+    # so read both parts as whole numbers, with leading zeros of the fraction as "sıfır".
+    # An all-zero fraction is dropped ("150,00 TL").
+    whole = num2words(int(m.group(1)), lang="tr")
+    fraction = m.group(2)
+    digits = fraction.lstrip("0")
+    if not digits:
+        return whole
+    words = ["sıfır"] * (len(fraction) - len(digits)) + [num2words(int(digits), lang="tr")]
+    return f"{whole} virgül {' '.join(words)}"
 
 
 def _expand_currency(m, lang="en", currency="USD"):
@@ -603,7 +622,9 @@ def expand_numbers_multilingual(text, lang="en"):
             text = re.sub(_currency_re["GBP"], lambda m: _expand_currency(m, lang, "GBP"), text)
             text = re.sub(_currency_re["USD"], lambda m: _expand_currency(m, lang, "USD"), text)
             text = re.sub(_currency_re["EUR"], lambda m: _expand_currency(m, lang, "EUR"), text)
-        if lang != "tr":
+        if lang == "tr":
+            text = re.sub(_decimal_comma_re, _expand_decimal_comma_tr, text)
+        else:
             text = re.sub(_decimal_number_re, lambda m: _expand_decimal_point(m, lang), text)
         text = re.sub(_ordinal_re[lang], lambda m: _expand_ordinal(m, lang), text)
         text = re.sub(_number_re, lambda m: _expand_number(m, lang), text)
@@ -613,11 +634,16 @@ def expand_numbers_multilingual(text, lang="en"):
 def multilingual_cleaners(text, lang):
     text = text.replace('"', "")
     if lang == "tr":
+        # expand numbers before lowercasing: whether "3." is an ordinal depends on
+        # the case of the next word
+        text = expand_numbers_multilingual(text, lang)
         text = text.replace("İ", "i")
         text = text.replace("Ö", "ö")
         text = text.replace("Ü", "ü")
-    text = lowercase(text)
-    text = expand_numbers_multilingual(text, lang)
+        text = lowercase(text)
+    else:
+        text = lowercase(text)
+        text = expand_numbers_multilingual(text, lang)
     text = expand_abbreviations_multilingual(text, lang)
     text = expand_symbols_multilingual(text, lang=lang)
     text = collapse_whitespace(text)
