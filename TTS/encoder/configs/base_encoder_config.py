@@ -9,7 +9,6 @@ from TTS.config.shared_configs import BaseAudioConfig, BaseDatasetConfig, BaseTr
 class BaseEncoderConfig(BaseTrainingConfig):
     """Defines parameters for a Generic Encoder model."""
 
-    model: str = None
     audio: BaseAudioConfig = field(default_factory=BaseAudioConfig)
     datasets: list[BaseDatasetConfig] = field(default_factory=lambda: [BaseDatasetConfig()])
     # model params

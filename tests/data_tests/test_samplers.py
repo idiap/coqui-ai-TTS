@@ -32,7 +32,7 @@ dataset_config_pt = BaseDatasetConfig(
 )
 
 # Adding the EN samples twice to create a language unbalanced dataset
-config = BaseTTSConfig(datasets=[dataset_config_en, dataset_config_en, dataset_config_pt])
+config = BaseTTSConfig(model="test", datasets=[dataset_config_en, dataset_config_en, dataset_config_pt])
 train_samples, eval_samples = load_tts_samples(config, eval_split=True)
 
 # gerenate a speaker unbalanced dataset
