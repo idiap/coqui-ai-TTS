@@ -75,35 +75,6 @@ class FFTransformerBlock(nn.Module):
             mask = mask.squeeze(1)
             # mask is negated, torch uses 1s and 0s reversely.
             mask = ~mask.bool()
-        alignments = []
         for layer in self.fft_layers:
-            x, align = layer(x, src_key_padding_mask=mask)
-            alignments.append(align.unsqueeze(1))
-        alignments = torch.cat(alignments, 1)
-        return x
-
-
-class FFTDurationPredictor:
-    def __init__(
-        self,
-        in_channels: int,
-        hidden_channels: int,
-        num_heads: int,
-        num_layers: int,
-        dropout_p: float = 0.1,
-        cond_channels: int | None = None,
-    ) -> None:
-        self.fft = FFTransformerBlock(in_channels, num_heads, hidden_channels, num_layers, dropout_p)
-        self.proj = nn.Linear(in_channels, 1)
-
-    def forward(self, x: torch.Tensor, mask: torch.Tensor | None = None, g: torch.Tensor | None = None) -> torch.Tensor:
-        """
-        Shapes:
-            - x: :math:`[B, C, T]`
-            - mask:  :math:`[B, 1, T]`
-
-        TODO: Handle the cond input
-        """
-        x = self.fft(x, mask=mask)
-        x = self.proj(x)
+            x, _ = layer(x, src_key_padding_mask=mask)
         return x

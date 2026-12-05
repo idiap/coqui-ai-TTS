@@ -28,11 +28,8 @@ class XttsArgs(ModelArgs):
 
     Args:
         gpt_batch_size (int): The size of the auto-regressive batch.
-        enable_redaction (bool, optional): Whether to enable redaction. Defaults to True.
         kv_cache (bool, optional): Whether to use the kv_cache. Defaults to True.
         gpt_checkpoint (str, optional): The checkpoint for the autoregressive model. Defaults to None.
-        clvp_checkpoint (str, optional): The checkpoint for the ConditionalLatentVariablePerseq model. Defaults to None.
-        decoder_checkpoint (str, optional): The checkpoint for the DiffTTS model. Defaults to None.
         num_chars (int, optional): The maximum number of characters to generate. Defaults to 255.
 
         For GPT model:
@@ -52,11 +49,8 @@ class XttsArgs(ModelArgs):
     """
 
     gpt_batch_size: int = 1
-    enable_redaction: bool = False
     kv_cache: bool = True
     gpt_checkpoint: str | None = None
-    clvp_checkpoint: str | None = None
-    decoder_checkpoint: str | None = None
     num_chars: int = 255
 
     # XTTS GPT Encoder params
