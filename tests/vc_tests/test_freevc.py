@@ -18,10 +18,12 @@ BATCH_SIZE = 3
 
 class TestFreeVC(unittest.TestCase):
     def _create_inputs(self, config, batch_size=2):
-        spec = torch.rand(batch_size, 30, config.audio["filter_length"] // 2 + 1).to(device)
-        mel = torch.rand(batch_size, 30, config.audio["n_mel_channels"]).to(device)
-        spec_lengths = torch.randint(20, 30, (batch_size,)).long().to(device)
-        spec_lengths[-1] = spec.size(2)
+        # lengths must be at least the training segment size (in frames)
+        min_len = config.model_args.segment_size // config.audio.hop_length
+        spec = torch.rand(batch_size, min_len + 10, config.audio["filter_length"] // 2 + 1).to(device)
+        mel = torch.rand(batch_size, min_len + 10, config.audio["n_mel_channels"]).to(device)
+        spec_lengths = torch.randint(min_len, min_len + 10, (batch_size,)).long().to(device)
+        spec_lengths[-1] = spec.size(1)
         waveform = torch.rand(batch_size, spec.size(2) * config.audio["hop_length"]).to(device)
         return mel, spec, spec_lengths, waveform
 
@@ -54,9 +56,9 @@ class TestFreeVC(unittest.TestCase):
         mel, spec, spec_lengths, waveform = self._create_inputs(config, batch_size)
 
         wavlm_vec = model.extract_wavlm_features(waveform)
-        wavlm_vec_lengths = torch.ones(batch_size, dtype=torch.long)
+        wavlm_vec_lengths = torch.full((batch_size,), wavlm_vec.size(-1), dtype=torch.long)
 
-        y = model.forward(wavlm_vec, spec, None, mel, spec_lengths, wavlm_vec_lengths)
+        y = model.forward(wavlm_vec, spec, mel=mel, c_lengths=wavlm_vec_lengths, spec_lengths=spec_lengths)
         # TODO: assert with training implementation
 
     def test_forward(self):

@@ -279,7 +279,8 @@ class FreeVC(CloningMixin, BaseVC):
         self.upsample_rates = self.args.upsample_rates
         self.upsample_initial_channel = self.args.upsample_initial_channel
         self.upsample_kernel_sizes = self.args.upsample_kernel_sizes
-        self.segment_size = self.args.segment_size
+        # segment_size is given in samples, but the decoder input is sliced in frames
+        self.segment_size = self.args.segment_size // self.config.audio.hop_length
         self.gin_channels = self.args.gin_channels
         self.ssl_dim = self.args.ssl_dim
         self.use_spk = self.args.use_spk
