@@ -142,7 +142,8 @@ def compute_embeddings(
             c_dataset.meta_file_train = meta_file_train
         if meta_file_val is not None:
             c_dataset.meta_file_val = meta_file_val
-        config = BaseTTSConfig(datasets=[c_dataset])
+        # only used to load the dataset samples
+        config = BaseTTSConfig(model="dataset", datasets=[c_dataset])
         meta_data_train, meta_data_eval = load_tts_samples(config, eval_split=not no_eval)
 
     samples = meta_data_train + meta_data_eval

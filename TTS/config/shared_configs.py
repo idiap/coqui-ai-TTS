@@ -1,5 +1,5 @@
 import math
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
 from coqpit import Coqpit, check_argument
@@ -271,7 +271,8 @@ class BaseTrainingConfig(TrainerConfig):
             Number of workers for evaluation time dataloader.
     """
 
-    model: str = None
+    # Required, but keyword-only because it follows fields with defaults.
+    model: str = field(kw_only=True)
     # dataloading
     num_loader_workers: int = 0
     num_eval_loader_workers: int = 0
