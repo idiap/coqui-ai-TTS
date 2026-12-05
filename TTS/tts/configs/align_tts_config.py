@@ -32,7 +32,7 @@ class AlignTTSArgs(ModelArgs):
             number of channels in speaker embedding vectors. Defaults to 0.
     """
 
-    num_chars: int = None
+    num_chars: int | None = None
     out_channels: int = 80
     hidden_channels: int = 256
     hidden_channels_dp: int = 256

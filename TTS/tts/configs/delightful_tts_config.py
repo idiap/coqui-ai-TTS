@@ -59,8 +59,8 @@ class DelightfulTtsArgs(ModelArgs):
     n_bins_variance_adaptor: int = 256
     emb_kernel_size_variance_adaptor: int = 3
     use_speaker_embedding: bool = False
-    speakers_file: str = None
-    d_vector_file: str = None
+    speakers_file: str | None = None
+    d_vector_file: str | None = None
     speaker_embedding_channels: int = 384
     use_d_vector_file: bool = False
     d_vector_dim: int = 0
@@ -189,19 +189,19 @@ class DelightfulTTSConfig(BaseTTSConfig):
 
     # dataset configs
     compute_f0: bool = True
-    f0_cache_path: str = None
-    attn_prior_cache_path: str = None
+    f0_cache_path: str | None = None
+    attn_prior_cache_path: str | None = None
 
     # multi-speaker settings
     # use speaker embedding layer
     use_speaker_embedding: bool = False
-    speakers_file: str = None
+    speakers_file: str | None = None
     speaker_embedding_channels: int = 256
 
     # use d-vectors
     use_d_vector_file: bool = False
-    d_vector_file: str = None
-    d_vector_dim: int = None
+    d_vector_file: str | None = None
+    d_vector_dim: int | None = None
 
     # testing
     test_sentences: list[str] | list[list[str]] = field(

@@ -67,7 +67,7 @@ def wav_to_spec(y: torch.Tensor, n_fft: int, hop_length: int, win_length: int, *
 
 
 def spec_to_mel(
-    spec: torch.Tensor, n_fft: int, num_mels: int, sample_rate: int, fmin: float, fmax: float
+    spec: torch.Tensor, n_fft: int, num_mels: int, sample_rate: int, fmin: float, fmax: float | None
 ) -> torch.Tensor:
     """
     Args Shapes:
@@ -94,7 +94,7 @@ def wav_to_mel(
     hop_length: int,
     win_length: int,
     fmin: float,
-    fmax: float,
+    fmax: float | None,
     *,
     center: bool = False,
 ) -> torch.Tensor:

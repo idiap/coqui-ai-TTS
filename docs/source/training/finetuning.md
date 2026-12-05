@@ -47,7 +47,9 @@ them and fine-tune it for your own dataset. This will help you in two main ways:
 
     The command above lists the models in a naming format as ```<model_type>/<language>/<dataset>/<model_name>```.
 
-    Or you can manually check the `.model.json` file in the project directory.
+    Or you can manually check the
+    [`TTS/.models.json`](https://github.com/idiap/coqui-ai-TTS/blob/dev/TTS/.models.json)
+    file in the project directory.
 
     You should choose the model based on your requirements. Some models are fast and some are better in speech quality.
     One lazy way to test a model is running the model on the hardware you want to use and see how it works. For
@@ -60,14 +62,14 @@ them and fine-tune it for your own dataset. This will help you in two main ways:
     and the model path will be printed on the terminal.
 
     ```bash
-    tts --model_name tts_models/es/mai/tacotron2-DDC --text "Ola."
+    tts --model_name tts_models/en/ljspeech/glow-tts --text "Hello."
 
     > Downloading model to /home/ubuntu/.local/share/tts/tts_models--en--ljspeech--glow-tts
     ...
     ```
 
-    In the example above, we called the Spanish Tacotron model and give the sample output showing use the path where
-    the model is downloaded.
+    In the example above, we called the English GlowTTS model and the sample
+    output shows the path where the model is downloaded.
 
 4. Setup the model config for fine-tuning.
 
@@ -112,7 +114,7 @@ them and fine-tune it for your own dataset. This will help you in two main ways:
 
     ```bash
     CUDA_VISIBLE_DEVICES="0" python recipes/ljspeech/glow_tts/train_glowtts.py \
-        --restore_path  /home/ubuntu/.local/share/tts/tts_models--en--ljspeech--glow-tts/model_file.pth
+        --restore_path  /home/ubuntu/.local/share/tts/tts_models--en--ljspeech--glow-tts/model_file.pth \
         --coqpit.run_name "glow-tts-finetune" \
         --coqpit.lr 0.00001
     ```

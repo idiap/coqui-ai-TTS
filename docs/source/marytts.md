@@ -18,7 +18,10 @@ Mary-TTS offers a larger number of endpoints to load styles, audio effects, exam
 - `/voices` (GET) - Returns a list of supported voices in the format `[name] [locale] [gender]\n...`, 'name' can be anything without spaces(!) and 'gender' is traditionally `f` or `m`
 - `/process?INPUT_TEXT=[my text]&INPUT_TYPE=TEXT&LOCALE=[locale]&VOICE=[name]&OUTPUT_TYPE=AUDIO&AUDIO=WAVE_FILE` (GET/POST) - Processes the input text and returns a wav file. INPUT_TYPE, OUTPUT_TYPE and AUDIO support additional values, but are usually static in compatible tools.
 
-If your Coqui-TTS server is running on `localhost` using `port` 59125 (for classic Mary-TTS compatibility) you can us the following CURL requests to test the API:
+The Coqui server listens on port 5002 by default. For classic Mary-TTS
+compatibility, start it on port 59125 instead, e.g. `tts-server --model_name
+tts_models/en/ljspeech/glow-tts --port 59125`. You can then use the following
+curl requests to test the API:
 
 Return locale of active voice, e.g. "en":
 ```bash

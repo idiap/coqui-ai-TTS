@@ -1,5 +1,6 @@
 import logging
 import os
+from collections.abc import Mapping
 from typing import Any
 
 import librosa
@@ -21,7 +22,7 @@ from TTS.vc.layers.freevc import modules
 from TTS.vc.layers.freevc.commons import init_weights, rand_slice_segments
 from TTS.vc.layers.freevc.mel_processing import mel_spectrogram_torch
 from TTS.vc.layers.freevc.speaker_encoder.speaker_encoder import SpeakerEncoder as SpeakerEncoderEx
-from TTS.vc.layers.freevc.wavlm import get_wavlm
+from TTS.vc.layers.wavlm import get_wavlm
 from TTS.vc.models.base_vc import BaseVC
 from TTS.vocoder.models.hifigan_discriminator import DiscriminatorP
 
@@ -278,7 +279,8 @@ class FreeVC(CloningMixin, BaseVC):
         self.upsample_rates = self.args.upsample_rates
         self.upsample_initial_channel = self.args.upsample_initial_channel
         self.upsample_kernel_sizes = self.args.upsample_kernel_sizes
-        self.segment_size = self.args.segment_size
+        # segment_size is given in samples, but the decoder input is sliced in frames
+        self.segment_size = self.args.segment_size // self.config.audio.hop_length
         self.gin_channels = self.args.gin_channels
         self.ssl_dim = self.args.ssl_dim
         self.use_spk = self.args.use_spk
@@ -303,16 +305,18 @@ class FreeVC(CloningMixin, BaseVC):
         if not self.use_spk:
             self.enc_spk = SpeakerEncoder(model_hidden_size=self.gin_channels, model_embedding_size=self.gin_channels)
         else:
-            self.load_pretrained_speaker_encoder()
+            self.enc_spk_ex = SpeakerEncoderEx()
 
         self.wavlm = get_wavlm()
 
-    def load_pretrained_speaker_encoder(self):
-        """Load pretrained speaker encoder model as mentioned in the paper."""
-        logger.info("Loading pretrained speaker encoder model ...")
-        self.enc_spk_ex = SpeakerEncoderEx(
-            "https://github.com/coqui-ai/TTS/releases/download/v0.13.0_models/speaker_encoder.pt"
-        )
+    def load_state_dict(self, state_dict: Mapping[str, Any], strict: bool = True, assign: bool = False):
+        """Load the state dict, keeping the pretrained WavLM weights.
+
+        FreeVC checkpoints don't include the frozen WavLM weights, which are loaded separately
+        by ``get_wavlm()``.
+        """
+        state_dict = {**state_dict, **{f"wavlm.{k}": v for k, v in self.wavlm.state_dict().items()}}
+        return super().load_state_dict(state_dict, strict=strict, assign=assign)
 
     def forward(
         self,
@@ -401,7 +405,7 @@ class FreeVC(CloningMixin, BaseVC):
         """
 
         with torch.no_grad():
-            c = self.wavlm.extract_features(y)[0]
+            c = self.wavlm(y).last_hidden_state
         c = c.transpose(1, 2)
         return c
 

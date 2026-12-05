@@ -1,3 +1,4 @@
+import torch
 from torch import nn
 
 from .normalization import LayerNorm
@@ -9,9 +10,10 @@ class GatedConvBlock(nn.Module):
         in_out_channels (int): number of input/output channels.
         kernel_size (int): convolution kernel size.
         dropout_p (float): dropout rate.
+        num_layers (int): number of convolutional layers.
     """
 
-    def __init__(self, in_out_channels, kernel_size, dropout_p, num_layers):
+    def __init__(self, in_out_channels: int, kernel_size: int, dropout_p: float, num_layers: int) -> None:
         super().__init__()
         # class arguments
         self.dropout_p = dropout_p
@@ -24,7 +26,7 @@ class GatedConvBlock(nn.Module):
             self.conv_layers += [nn.Conv1d(in_out_channels, 2 * in_out_channels, kernel_size, padding=kernel_size // 2)]
             self.norm_layers += [LayerNorm(2 * in_out_channels)]
 
-    def forward(self, x, x_mask):
+    def forward(self, x: torch.Tensor, x_mask: torch.Tensor) -> torch.Tensor:
         o = x
         res = x
         for idx in range(self.num_layers):

@@ -19,11 +19,11 @@ class AlignmentNetwork(torch.nn.Module):
 
     def __init__(
         self,
-        in_query_channels=80,
-        in_key_channels=512,
-        attn_channels=80,
-        temperature=0.0005,
-    ):
+        in_query_channels: int = 80,
+        in_key_channels: int = 512,
+        attn_channels: int = 80,
+        temperature: float = 0.0005,
+    ) -> None:
         super().__init__()
         self.temperature = temperature
         self.softmax = torch.nn.Softmax(dim=3)
@@ -57,16 +57,21 @@ class AlignmentNetwork(torch.nn.Module):
 
         self.init_layers()
 
-    def init_layers(self):
-        torch.nn.init.xavier_uniform_(self.key_layer[0].weight, gain=torch.nn.init.calculate_gain("relu"))
-        torch.nn.init.xavier_uniform_(self.key_layer[2].weight, gain=torch.nn.init.calculate_gain("linear"))
-        torch.nn.init.xavier_uniform_(self.query_layer[0].weight, gain=torch.nn.init.calculate_gain("relu"))
-        torch.nn.init.xavier_uniform_(self.query_layer[2].weight, gain=torch.nn.init.calculate_gain("linear"))
-        torch.nn.init.xavier_uniform_(self.query_layer[4].weight, gain=torch.nn.init.calculate_gain("linear"))
+    def init_layers(self) -> None:
+        # The first conv of each stack is followed by a ReLU, the others are linear.
+        for layers in (self.key_layer, self.query_layer):
+            convs = [m for m in layers if isinstance(m, nn.Conv1d)]
+            for i, conv in enumerate(convs):
+                gain = torch.nn.init.calculate_gain("relu" if i == 0 else "linear")
+                torch.nn.init.xavier_uniform_(conv.weight, gain=gain)
 
     def forward(
-        self, queries: torch.tensor, keys: torch.tensor, mask: torch.tensor = None, attn_prior: torch.tensor = None
-    ) -> tuple[torch.tensor, torch.tensor]:
+        self,
+        queries: torch.Tensor,
+        keys: torch.Tensor,
+        mask: torch.Tensor | None = None,
+        attn_prior: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         """Forward pass of the aligner encoder.
         Shapes:
             - queries: :math:`[B, C, T_de]`

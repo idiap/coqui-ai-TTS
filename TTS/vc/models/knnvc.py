@@ -9,7 +9,7 @@ from coqpit import Coqpit
 
 from TTS.utils.voices import CloningMixin
 from TTS.vc.configs.knnvc_config import KNNVCConfig
-from TTS.vc.layers.freevc.wavlm import get_wavlm
+from TTS.vc.layers.wavlm import get_wavlm
 from TTS.vc.models.base_vc import BaseVC
 
 logger = logging.getLogger(__name__)
@@ -54,7 +54,7 @@ class KNNVC(CloningMixin, BaseVC):
     def __init__(self, config: Coqpit):
         super().__init__(config)
         self.ssl_dim = self.args.ssl_dim
-        self.wavlm = get_wavlm()
+        self.wavlm = get_wavlm(output_layer=self.config.wavlm_layer)
 
     @torch.inference_mode()
     def get_features(self, audio: PathOrTensor, vad_trigger_level=0) -> torch.Tensor:
@@ -86,9 +86,7 @@ class KNNVC(CloningMixin, BaseVC):
 
         # extract the representation of each layer
         wav_input_16khz = x.to(self.device)
-        features = self.wavlm.extract_features(
-            wav_input_16khz, output_layer=self.config.wavlm_layer, ret_layer_results=False
-        )[0]
+        features = self.wavlm(wav_input_16khz).last_hidden_state
         return features.squeeze(0)
 
     def get_matching_set(self, wavs: list[PathOrTensor], vad_trigger_level=7) -> torch.Tensor:

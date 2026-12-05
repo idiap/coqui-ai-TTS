@@ -44,13 +44,24 @@ tts-server --model_name "<type>/<language>/<dataset>/<model_name>" \
 
 ### Default endpoint
 
-The `/api/tts` endpoint accepts the following parameters:
+The `/api/tts` endpoint (`GET` or `POST`) accepts the following parameters,
+either as query/form parameters or as HTTP headers (header names use dashes
+instead of underscores, e.g. `speaker-id`):
 
 - `text`: Input text (required).
-- `speaker-id`: Speaker ID (for multi-speaker models).
-- `language-id`: Language ID (for multilingual models).
-- `speaker-wav`: Reference speaker audio file path (for models with voice cloning support).
-- `style-wav`: Style audio file path (for supported models).
+- `speaker_id`: Speaker ID (for multi-speaker models).
+- `language_id`: Language ID (for multilingual models).
+- `speaker_wav`: Reference speaker audio file path (for models with voice cloning support).
+- `style_wav`: Style audio file path (for supported models).
+
+```bash
+curl "http://localhost:5002/api/tts?text=Hello%20world&speaker_id=p376" -o output.wav
+```
+
+```{warning}
+`speaker_wav` and `style_wav` are paths to files on the machine running the
+server, not uploads. Do not expose the demo server to untrusted networks.
+```
 
 ### OpenAI-compatible endpoint
 

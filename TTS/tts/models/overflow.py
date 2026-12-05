@@ -60,10 +60,13 @@ class Overflow(BaseTTS):
           probability distribution at the current step i.e the difference between the forward
           algorithm and viterbi approximation.
 
-    Check :class:`TTS.tts.configs.overflow.OverFlowConfig` for class arguments.
+    Check :class:`TTS.tts.configs.overflow_config.OverflowConfig` for class arguments.
     """
 
     config: OverflowConfig
+    # buffers registered in __init__
+    mean: torch.Tensor
+    std: torch.Tensor
 
     def __init__(
         self,
@@ -74,43 +77,43 @@ class Overflow(BaseTTS):
     ):
         super().__init__(config, ap, tokenizer, speaker_manager)
 
-        # pass all config fields to `self`
-        # for fewer code change
-        for key in self.config:
-            setattr(self, key, self.config[key])
+        # Inference settings that can also be changed on the model.
+        self.sampling_temp = self.config.sampling_temp
+        self.max_sampling_time = self.config.max_sampling_time
+        self.duration_threshold = self.config.duration_threshold
 
         self.decoder_output_dim = self.config.out_channels
 
         self.encoder = Encoder(self.config.num_chars, self.config.state_per_phone, self.config.encoder_in_out_features)
         self.neural_hmm = NeuralHMM(
-            frame_channels=self.out_channels,
-            ar_order=self.ar_order,
-            deterministic_transition=self.deterministic_transition,
-            encoder_dim=self.encoder_in_out_features,
-            prenet_type=self.prenet_type,
-            prenet_dim=self.prenet_dim,
-            prenet_n_layers=self.prenet_n_layers,
-            prenet_dropout=self.prenet_dropout,
-            prenet_dropout_at_inference=self.prenet_dropout_at_inference,
-            memory_rnn_dim=self.memory_rnn_dim,
-            outputnet_size=self.outputnet_size,
-            flat_start_params=self.flat_start_params,
-            std_floor=self.std_floor,
-            use_grad_checkpointing=self.use_grad_checkpointing,
+            frame_channels=self.config.out_channels,
+            ar_order=self.config.ar_order,
+            deterministic_transition=self.config.deterministic_transition,
+            encoder_dim=self.config.encoder_in_out_features,
+            prenet_type=self.config.prenet_type,
+            prenet_dim=self.config.prenet_dim,
+            prenet_n_layers=self.config.prenet_n_layers,
+            prenet_dropout=self.config.prenet_dropout,
+            prenet_dropout_at_inference=self.config.prenet_dropout_at_inference,
+            memory_rnn_dim=self.config.memory_rnn_dim,
+            outputnet_size=self.config.outputnet_size,
+            flat_start_params=self.config.flat_start_params,
+            std_floor=self.config.std_floor,
+            use_grad_checkpointing=self.config.use_grad_checkpointing,
         )
 
         self.decoder = Decoder(
-            self.out_channels,
-            self.hidden_channels_dec,
-            self.kernel_size_dec,
-            self.dilation_rate,
-            self.num_flow_blocks_dec,
-            self.num_block_layers,
-            dropout_p=self.dropout_p_dec,
-            num_splits=self.num_splits,
-            num_squeeze=self.num_squeeze,
-            sigmoid_scale=self.sigmoid_scale,
-            c_in_channels=self.c_in_channels,
+            self.config.out_channels,
+            self.config.hidden_channels_dec,
+            self.config.kernel_size_dec,
+            self.config.dilation_rate,
+            self.config.num_flow_blocks_dec,
+            self.config.num_block_layers,
+            dropout_p=self.config.dropout_p_dec,
+            num_splits=self.config.num_splits,
+            num_squeeze=self.config.num_squeeze,
+            sigmoid_scale=self.config.sigmoid_scale,
+            c_in_channels=self.config.c_in_channels,
         )
 
         self.register_buffer("mean", torch.tensor(0))
@@ -122,7 +125,12 @@ class Overflow(BaseTTS):
 
     def preprocess_batch(self, text, text_len, mels, mel_len):
         if self.mean.item() == 0 or self.std.item() == 1:
-            statistics_dict = torch.load(self.mel_statistics_parameter_path, weights_only=is_pytorch_at_least_2_4())
+            if self.config.mel_statistics_parameter_path is None:
+                msg = "`mel_statistics_parameter_path` must be set to load the mel normalization statistics."
+                raise ValueError(msg)
+            statistics_dict = torch.load(
+                self.config.mel_statistics_parameter_path, weights_only=is_pytorch_at_least_2_4()
+            )
             self.update_mean_std(statistics_dict)
 
         mels = self.normalize(mels)
@@ -218,15 +226,16 @@ class Overflow(BaseTTS):
 
         Args:
             text (torch.Tensor): :math:`[B, T_in]`
-            aux_inputs (_type_, optional): _description_. Defaults to None.
+            aux_input (dict, optional): Auxiliary inputs: `x_lengths`, `sampling_temp`, `max_sampling_time` and
+                `duration_threshold`. Missing values are filled in with defaults. Defaults to None.
 
         Returns:
-            outputs: Dictionary containing the following
+            dict: Dictionary containing the following
                 - mel (torch.Tensor): :math:`[B, T_out, C]`
                 - hmm_outputs_len (torch.Tensor): :math:`[B]`
                 - state_travelled (List[List[int]]): List of lists containing the state travelled for each sample in the batch.
-                - input_parameters (list[torch.FloatTensor]): Input parameters to the neural HMM.
-                - output_parameters (list[torch.FloatTensor]): Output parameters to the neural HMM.
+                - input_parameters (list[torch.Tensor]): Input parameters to the neural HMM.
+                - output_parameters (list[torch.Tensor]): Output parameters to the neural HMM.
         """
         if aux_input is None:
             aux_input = {

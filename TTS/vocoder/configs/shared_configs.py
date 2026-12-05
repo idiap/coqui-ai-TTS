@@ -44,7 +44,7 @@ class BaseVocoderConfig(BaseTrainingConfig):
     eval_split_size: int = 10  # number of samples used for evaluation.
     # dataset
     data_path: str = ""  # root data path. It finds all wav files recursively from there.
-    feature_path: str = None  # if you use precomputed features
+    feature_path: str | None = None  # if you use precomputed features
     seq_len: int = 1000  # signal length used in training.
     pad_short: int = 0  # additional padding for short wavs
     conv_pad: int = 0  # additional padding against convolutions applied to spectrograms
@@ -171,9 +171,13 @@ class BaseGANVocoderConfig(BaseVocoderConfig):
     grad_clip: float | list[float] = field(default_factory=lambda: [5, 5])
     lr_gen: float = 0.0002  # Initial learning rate.
     lr_disc: float = 0.0002  # Initial learning rate.
-    lr_scheduler_gen: str = "ExponentialLR"  # one of the schedulers from https:#pytorch.org/docs/stable/optim.html
+    lr_scheduler_gen: str | None = (
+        "ExponentialLR"  # one of the schedulers from https:#pytorch.org/docs/stable/optim.html
+    )
     lr_scheduler_gen_params: dict = field(default_factory=lambda: {"gamma": 0.999, "last_epoch": -1})
-    lr_scheduler_disc: str = "ExponentialLR"  # one of the schedulers from https:#pytorch.org/docs/stable/optim.html
+    lr_scheduler_disc: str | None = (
+        "ExponentialLR"  # one of the schedulers from https:#pytorch.org/docs/stable/optim.html
+    )
     lr_scheduler_disc_params: dict = field(default_factory=lambda: {"gamma": 0.999, "last_epoch": -1})
     scheduler_after_epoch: bool = True
 
