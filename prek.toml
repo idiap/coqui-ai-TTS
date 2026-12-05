@@ -26,3 +26,20 @@ hooks = [
   },
   { id = "ruff-format" }
 ]
+
+# Run ty from the project environment instead of ty-pre-commit: its `uv check` entry
+# fails on the conflicting cpu/cuda extras (`uv workspace metadata` can't collect module owners).
+[[repos]]
+repo = "local"
+hooks = [
+  {
+    id = "ty",
+    name = "ty",
+    entry = "make ty",
+    language = "system",
+    types_or = ["python", "pyi"],
+    pass_filenames = false,
+    always_run = true,
+    require_serial = true,
+  },
+]

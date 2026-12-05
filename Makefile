@@ -62,6 +62,9 @@ lint:	## run linters.
 	uv run --only-dev ruff check ${target_dirs}
 	uv run --only-dev ruff format ${target_dirs} --check
 
+ty:	## run type checker
+	uv run ty check
+
 system-deps:	## install linux system deps
 	sudo apt-get install -y libsndfile1-dev ffmpeg libmecab-dev
 

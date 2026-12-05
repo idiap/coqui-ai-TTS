@@ -195,6 +195,7 @@ dev = [
     "prek>=0.5",
     "pytest>=9",
     "ruff==0.17.0",
+    "ty>=1.1.0",
 ]
 # Dependencies for building the documentation
 docs = [
@@ -296,3 +297,13 @@ skip_empty = true
 [tool.coverage.run]
 parallel = true
 source = ["TTS"]
+
+[tool.ty]
+baseline = "ty-baseline.json"
+src.include = ["TTS"]
+
+# Config subclasses intentionally narrow fields of their base classes,
+# e.g. `lr: float` when the model doesn't support a list of learning rates.
+[[tool.ty.overrides]]
+include = ["TTS/config/**", "TTS/*/configs/**"]
+rules = { incompatible-mutable-override = "ignore" }
