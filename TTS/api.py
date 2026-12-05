@@ -510,7 +510,7 @@ class TTS(nn.Module):
             )
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp_dir:
             # Lazy code... save it to a temp file to resample it while reading it for VC
-            tts_wav = Path(tmp_dir) / "tts.wav"
+            tts_wav = str(Path(tmp_dir) / "tts.wav")
             self.tts_to_file(
                 text=text, speaker=speaker, language=language, file_path=tts_wav, split_sentences=split_sentences
             )

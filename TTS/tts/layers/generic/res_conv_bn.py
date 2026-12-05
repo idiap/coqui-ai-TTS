@@ -1,3 +1,4 @@
+import torch
 from torch import nn
 
 
@@ -15,7 +16,7 @@ class Conv1dBN(nn.Module):
         dilation (int): dilation for convolution layers.
     """
 
-    def __init__(self, in_channels, out_channels, kernel_size, dilation):
+    def __init__(self, in_channels: int, out_channels: int, kernel_size: int, dilation: int) -> None:
         super().__init__()
         padding = dilation * (kernel_size - 1)
         pad_s = padding // 2
@@ -24,7 +25,7 @@ class Conv1dBN(nn.Module):
         self.pad = nn.ZeroPad2d((pad_s, pad_e, 0, 0))  # uneven left and right padding
         self.norm = nn.BatchNorm1d(out_channels)
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         o = self.conv1d(x)
         o = self.pad(o)
         o = nn.functional.relu(o)
@@ -44,20 +45,29 @@ class Conv1dBNBlock(nn.Module):
         num_conv_blocks (int, optional): number of convolutional blocks. Defaults to 2.
     """
 
-    def __init__(self, in_channels, out_channels, hidden_channels, kernel_size, dilation, num_conv_blocks=2):
+    def __init__(
+        self,
+        in_channels: int,
+        out_channels: int,
+        hidden_channels: int,
+        kernel_size: int,
+        dilation: int,
+        num_conv_blocks: int = 2,
+    ) -> None:
         super().__init__()
-        self.conv_bn_blocks = []
-        for idx in range(num_conv_blocks):
-            layer = Conv1dBN(
-                in_channels if idx == 0 else hidden_channels,
-                out_channels if idx == (num_conv_blocks - 1) else hidden_channels,
-                kernel_size,
-                dilation,
+        self.conv_bn_blocks = nn.Sequential(
+            *(
+                Conv1dBN(
+                    in_channels if idx == 0 else hidden_channels,
+                    out_channels if idx == (num_conv_blocks - 1) else hidden_channels,
+                    kernel_size,
+                    dilation,
+                )
+                for idx in range(num_conv_blocks)
             )
-            self.conv_bn_blocks.append(layer)
-        self.conv_bn_blocks = nn.Sequential(*self.conv_bn_blocks)
+        )
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         """
         Shapes:
             x: (B, D, T)
@@ -78,14 +88,21 @@ class ResidualConv1dBNBlock(nn.Module):
         out_channels (int): number of output channels.
         hidden_channels (int): number of inner convolution channels.
         kernel_size (int): kernel size for convolutional filters.
-        dilations (list): dilations for each convolution layer.
+        dilations (list[int]): dilations for each convolution layer.
         num_res_blocks (int, optional): number of residual blocks. Defaults to 13.
         num_conv_blocks (int, optional): number of convolutional blocks in each residual block. Defaults to 2.
     """
 
     def __init__(
-        self, in_channels, out_channels, hidden_channels, kernel_size, dilations, num_res_blocks=13, num_conv_blocks=2
-    ):
+        self,
+        in_channels: int,
+        out_channels: int,
+        hidden_channels: int,
+        kernel_size: int,
+        dilations: list[int],
+        num_res_blocks: int = 13,
+        num_conv_blocks: int = 2,
+    ) -> None:
         super().__init__()
         assert len(dilations) == num_res_blocks
         self.res_blocks = nn.ModuleList()
@@ -100,10 +117,8 @@ class ResidualConv1dBNBlock(nn.Module):
             )
             self.res_blocks.append(block)
 
-    def forward(self, x, x_mask=None):
-        if x_mask is None:
-            x_mask = 1.0
-        o = x * x_mask
+    def forward(self, x: torch.Tensor, x_mask: torch.Tensor | None = None) -> torch.Tensor:
+        o = x if x_mask is None else x * x_mask
         for block in self.res_blocks:
             res = o
             o = block(o)

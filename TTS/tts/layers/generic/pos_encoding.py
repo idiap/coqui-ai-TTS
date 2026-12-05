@@ -15,7 +15,9 @@ class PositionalEncoding(nn.Module):
        use_scale (bool): whether to use a learnable scaling coefficient.
     """
 
-    def __init__(self, channels, dropout_p=0.0, max_len=5000, use_scale=False):
+    pe: torch.Tensor
+
+    def __init__(self, channels: int, dropout_p: float = 0.0, max_len: int = 5000, use_scale: bool = False) -> None:
         super().__init__()
         if channels % 2 != 0:
             raise ValueError(f"Cannot use sin/cos positional encoding with odd channels (got channels={channels:d})")
@@ -33,7 +35,13 @@ class PositionalEncoding(nn.Module):
             self.dropout = nn.Dropout(p=dropout_p)
         self.channels = channels
 
-    def forward(self, x, mask=None, first_idx=None, last_idx=None):
+    def forward(
+        self,
+        x: torch.Tensor,
+        mask: torch.Tensor | None = None,
+        first_idx: int | None = None,
+        last_idx: int | None = None,
+    ) -> torch.Tensor:
         """
         Shapes:
             x: [B, C, T]

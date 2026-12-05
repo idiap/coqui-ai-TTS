@@ -625,7 +625,7 @@ def _prepare_attention_mask_for_generation(
     inputs: torch.Tensor,
     pad_token_id: torch.Tensor | None,
     eos_token_id: torch.Tensor | None,
-) -> torch.LongTensor:
+) -> torch.Tensor:
     # No information for attention mask inference -> return default attention mask
     default_attention_mask = torch.ones(inputs.shape[:2], dtype=torch.long, device=inputs.device)
     if pad_token_id is None:

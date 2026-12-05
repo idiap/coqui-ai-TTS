@@ -206,7 +206,7 @@ class VitsArgs(ModelArgs):
     length_scale: float = 1
     noise_scale_dp: float = 1.0
     inference_noise_scale_dp: float = 1.0
-    max_inference_len: int = None
+    max_inference_len: int | None = None
     init_discriminator: bool = True
     use_spectral_norm_disriminator: bool = False
     use_speaker_embedding: bool = False

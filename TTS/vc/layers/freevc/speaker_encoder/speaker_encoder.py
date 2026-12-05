@@ -29,7 +29,7 @@ class SpeakerEncoder(nn.Module):
     def device(self):
         return next(self.parameters()).device
 
-    def forward(self, mels: torch.FloatTensor):
+    def forward(self, mels: torch.Tensor):
         """
         Computes the embeddings of a batch of utterance spectrograms.
         :param mels: a batch of mel spectrograms of same duration as a float32 tensor of shape

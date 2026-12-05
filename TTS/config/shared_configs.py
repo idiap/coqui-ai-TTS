@@ -118,8 +118,8 @@ class BaseAudioConfig(Coqpit):
     fft_size: int = 1024
     win_length: int = 1024
     hop_length: int = 256
-    frame_shift_ms: int = None
-    frame_length_ms: int = None
+    frame_shift_ms: int | None = None
+    frame_length_ms: int | None = None
     stft_pad_mode: str = "reflect"
     # audio processing parameters
     sample_rate: int = 22050
@@ -133,14 +133,14 @@ class BaseAudioConfig(Coqpit):
     trim_db: int = 45
     # rms volume normalization
     do_rms_norm: bool = False
-    db_level: float = None
+    db_level: float | None = None
     # griffin-lim params
     power: float = 1.5
     griffin_lim_iters: int = 60
     # mel-spec params
     num_mels: int = 80
     mel_fmin: float = 0.0
-    mel_fmax: float = None
+    mel_fmax: float | None = None
     spec_gain: int = 20
     do_amp_to_db_linear: bool = True
     do_amp_to_db_mel: bool = True

@@ -6,7 +6,9 @@ class TimeDepthSeparableConv(nn.Module):
     """Time depth separable convolution as in https://arxiv.org/pdf/1904.02619.pdf
     It shows competative results with less computation and memory footprint."""
 
-    def __init__(self, in_channels, hid_channels, out_channels, kernel_size, bias=True):
+    def __init__(
+        self, in_channels: int, hid_channels: int, out_channels: int, kernel_size: int, bias: bool = True
+    ) -> None:
         super().__init__()
 
         self.in_channels = in_channels
@@ -43,7 +45,7 @@ class TimeDepthSeparableConv(nn.Module):
         )
         self.norm3 = nn.BatchNorm1d(out_channels)
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         x_res = x
         x = self.time_conv(x)
         x = self.norm1(x)
@@ -58,7 +60,15 @@ class TimeDepthSeparableConv(nn.Module):
 
 
 class TimeDepthSeparableConvBlock(nn.Module):
-    def __init__(self, in_channels, hid_channels, out_channels, num_layers, kernel_size, bias=True):
+    def __init__(
+        self,
+        in_channels: int,
+        hid_channels: int,
+        out_channels: int,
+        num_layers: int,
+        kernel_size: int,
+        bias: bool = True,
+    ) -> None:
         super().__init__()
         assert (kernel_size - 1) % 2 == 0
         assert num_layers > 1
@@ -78,7 +88,7 @@ class TimeDepthSeparableConvBlock(nn.Module):
             )
             self.layers.append(layer)
 
-    def forward(self, x, mask):
+    def forward(self, x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         for layer in self.layers:
             x = layer(x * mask)
         return x

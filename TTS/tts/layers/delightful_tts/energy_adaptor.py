@@ -58,7 +58,7 @@ class EnergyAdaptor(nn.Module):
         )
 
     def get_energy_embedding_train(
-        self, x: torch.Tensor, target: torch.Tensor, dr: torch.IntTensor, mask: torch.Tensor
+        self, x: torch.Tensor, target: torch.Tensor, dr: torch.Tensor, mask: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
         """
         Shapes:

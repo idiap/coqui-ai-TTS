@@ -106,7 +106,7 @@ class ForwardTTSArgs(ModelArgs):
 
     """
 
-    num_chars: int = None
+    num_chars: int | None = None
     out_channels: int = 80
     hidden_channels: int = 384
     use_aligner: bool = True
@@ -143,7 +143,7 @@ class ForwardTTSArgs(ModelArgs):
     detach_duration_predictor: bool = False
     max_duration: int = 75
     use_speaker_embedding: bool = False
-    speakers_file: str = None
+    speakers_file: str | None = None
     use_d_vector_file: bool = False
-    d_vector_dim: int = None
-    d_vector_file: str = None
+    d_vector_dim: int | None = None
+    d_vector_file: str | None = None

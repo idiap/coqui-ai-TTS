@@ -33,8 +33,8 @@ class GSTConfig(Coqpit):
             Number of style token vectors. Defaults to 10.
     """
 
-    gst_style_input_wav: str = None
-    gst_style_input_weights: dict = None
+    gst_style_input_wav: str | None = None
+    gst_style_input_weights: dict | None = None
     gst_embedding_dim: int = 256
     gst_use_speaker_embedding: bool = False
     gst_num_heads: int = 4
@@ -316,7 +316,7 @@ class BaseTTSConfig(BaseTrainingConfig):
     text_cleaner: str | None = None
     enable_eos_bos_chars: bool = False
     test_sentences_file: str = ""
-    phoneme_cache_path: str = None
+    phoneme_cache_path: str | None = None
     # vocabulary parameters
     characters: CharactersConfig | None = None
     add_blank: bool = False
@@ -342,12 +342,12 @@ class BaseTTSConfig(BaseTrainingConfig):
     optimizer: str = "radam"
     optimizer_params: dict = None
     # scheduler
-    lr_scheduler: str = None
+    lr_scheduler: str | None = None
     lr_scheduler_params: dict = field(default_factory=dict)
     # testing
     test_sentences: list[str] | list[list[str]] = field(default_factory=list)
     # evaluation
-    eval_split_max_size: int = None
+    eval_split_max_size: int | None = None
     eval_split_size: float = 0.01
     # weighted samplers
     use_speaker_weighted_sampler: bool = False

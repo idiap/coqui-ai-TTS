@@ -8,5 +8,5 @@ class EmotionEncoderConfig(BaseEncoderConfig):
     """Defines parameters for Emotion Encoder model."""
 
     model: str = "emotion_encoder"
-    map_classid_to_classname: dict = None
+    map_classid_to_classname: dict | None = None
     class_name_key: str = "emotion_name"
