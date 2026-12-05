@@ -103,7 +103,7 @@ class VitsDataset(TTSDataset):
         # after phonemization the text length may change
         # this is a shameful 🤭 hack to prevent longer phonemes
         # TODO: find a better fix
-        if len(token_ids) > self.max_text_len or wav.shape[1] < self.min_audio_len:
+        if (self.max_text_len is not None and len(token_ids) > self.max_text_len) or wav.shape[1] < self.min_audio_len:
             self.rescue_item_idx += 1
             return self.__getitem__(self.rescue_item_idx)
 

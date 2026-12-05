@@ -1,5 +1,6 @@
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Any, Self
 
 from coqpit import Coqpit, check_argument
 
@@ -8,7 +9,7 @@ from TTS.config import (
     BaseDatasetConfig,
     BaseTrainingConfig,
 )
-from TTS.config.shared_configs import ModelArgs
+from TTS.config.shared_configs import ModelArgs, length_limits_inf_to_none
 
 
 @dataclass
@@ -210,16 +211,16 @@ class BaseTTSConfig(BaseTrainingConfig):
         min_text_len (int):
             Minimum length of input text to be used. All shorter samples will be ignored. Defaults to 0.
 
-        max_text_len (int):
-            Maximum length of input text to be used. All longer samples will be ignored. Defaults to float("inf").
+        max_text_len (int, optional):
+            Maximum length of input text to be used. All longer samples will be ignored. Defaults to None (no limit).
 
         min_audio_len (int):
             Minimum length of input audio to be used. All shorter samples will be ignored. Defaults to 0.
 
-        max_audio_len (int):
+        max_audio_len (int, optional):
             Maximum length of input audio to be used. All longer samples will be ignored. The maximum length in the
             dataset defines the VRAM used in the training. Hence, pay attention to this value if you encounter an
-            OOM error in training. Defaults to float("inf").
+            OOM error in training. Defaults to None (no limit).
 
         compute_f0 (int):
             (Not in use yet).
@@ -324,9 +325,9 @@ class BaseTTSConfig(BaseTrainingConfig):
     loss_masking: bool = None
     # dataloading
     min_audio_len: int = 1
-    max_audio_len: int = float("inf")
+    max_audio_len: int | None = None
     min_text_len: int = 1
-    max_text_len: int = float("inf")
+    max_text_len: int | None = None
     compute_f0: bool = False
     compute_energy: bool = False
     compute_linear_spec: bool = False
@@ -355,6 +356,9 @@ class BaseTTSConfig(BaseTrainingConfig):
     language_weighted_sampler_alpha: float = 1.0
     use_length_weighted_sampler: bool = False
     length_weighted_sampler_alpha: float = 1.0
+
+    def deserialize(self, data: dict[str, Any]) -> Self:
+        return super().deserialize(length_limits_inf_to_none(data))
 
     @property
     def supports_cloning(self) -> bool:
