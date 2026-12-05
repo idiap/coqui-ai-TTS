@@ -54,9 +54,9 @@ class XttsArgs(ModelArgs):
     gpt_batch_size: int = 1
     enable_redaction: bool = False
     kv_cache: bool = True
-    gpt_checkpoint: str = None
-    clvp_checkpoint: str = None
-    decoder_checkpoint: str = None
+    gpt_checkpoint: str | None = None
+    clvp_checkpoint: str | None = None
+    decoder_checkpoint: str | None = None
     num_chars: int = 255
 
     # XTTS GPT Encoder params
@@ -67,9 +67,9 @@ class XttsArgs(ModelArgs):
     gpt_layers: int = 30
     gpt_n_model_channels: int = 1024
     gpt_n_heads: int = 16
-    gpt_number_text_tokens: int = None
-    gpt_start_text_token: int = None
-    gpt_stop_text_token: int = None
+    gpt_number_text_tokens: int | None = None
+    gpt_start_text_token: int | None = None
+    gpt_stop_text_token: int | None = None
     gpt_num_audio_tokens: int = 8194
     gpt_start_audio_token: int = 8192
     gpt_stop_audio_token: int = 8193

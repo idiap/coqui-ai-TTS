@@ -211,12 +211,12 @@ class AcousticModel(torch.nn.Module):
 
     def _forward_aligner(
         self,
-        x: torch.FloatTensor,
-        y: torch.FloatTensor,
-        x_mask: torch.IntTensor,
-        y_mask: torch.IntTensor,
-        attn_priors: torch.FloatTensor,
-    ) -> tuple[torch.IntTensor, torch.FloatTensor, torch.FloatTensor, torch.FloatTensor]:
+        x: torch.Tensor,
+        y: torch.Tensor,
+        x_mask: torch.Tensor,
+        y_mask: torch.Tensor,
+        attn_priors: torch.Tensor,
+    ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
         """Aligner forward pass.
 
         1. Compute a mask to apply to the attention map.
@@ -225,15 +225,15 @@ class AcousticModel(torch.nn.Module):
         4. Compute the durations from the hard alignment map.
 
         Args:
-            x (torch.FloatTensor): Input sequence.
-            y (torch.FloatTensor): Output sequence.
-            x_mask (torch.IntTensor): Input sequence mask.
-            y_mask (torch.IntTensor): Output sequence mask.
-            attn_priors (torch.FloatTensor): Prior for the aligner network map.
+            x (torch.Tensor): Input sequence.
+            y (torch.Tensor): Output sequence.
+            x_mask (torch.Tensor): Input sequence mask (bool).
+            y_mask (torch.Tensor): Output sequence mask (bool).
+            attn_priors (torch.Tensor): Prior for the aligner network map.
 
         Returns:
-            Tuple[torch.IntTensor, torch.FloatTensor, torch.FloatTensor, torch.FloatTensor]:
-                Durations from the hard alignment map, soft alignment potentials, log scale alignment potentials,
+            Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+                Durations from the hard alignment map (int32), soft alignment potentials, log scale alignment potentials,
                 hard alignment map.
 
         Shapes:

@@ -41,7 +41,7 @@ class GPTArgs(XttsArgs):
     mel_norm_file: str = "https://github.com/coqui-ai/TTS/releases/download/v0.14.0_models/mel_norms.pth"
     dvae_checkpoint: str = ""
     xtts_checkpoint: str = ""
-    gpt_checkpoint: str = ""  # if defined it will replace the gpt weights on xtts model
+    gpt_checkpoint: str | None = ""  # if defined it will replace the gpt weights on xtts model
     vocoder: str = ""  # overide vocoder key on the config to avoid json write issues
 
 

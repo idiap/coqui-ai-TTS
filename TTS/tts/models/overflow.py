@@ -225,8 +225,8 @@ class Overflow(BaseTTS):
                 - mel (torch.Tensor): :math:`[B, T_out, C]`
                 - hmm_outputs_len (torch.Tensor): :math:`[B]`
                 - state_travelled (List[List[int]]): List of lists containing the state travelled for each sample in the batch.
-                - input_parameters (list[torch.FloatTensor]): Input parameters to the neural HMM.
-                - output_parameters (list[torch.FloatTensor]): Output parameters to the neural HMM.
+                - input_parameters (list[torch.Tensor]): Input parameters to the neural HMM.
+                - output_parameters (list[torch.Tensor]): Output parameters to the neural HMM.
         """
         if aux_input is None:
             aux_input = {

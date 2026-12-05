@@ -428,6 +428,9 @@ class AudioProcessor:
         if self.do_sound_norm:
             x = self.sound_norm(x)
         if self.do_rms_norm:
+            if self.db_level is None:
+                msg = "`db_level` cannot be None with `do_rms_norm=True`"
+                raise ValueError(msg)
             x = rms_volume_norm(x=x, db_level=self.db_level)
         return x
 

@@ -408,27 +408,27 @@ class DelightfulTTS(BaseTTSE2E):
 
     def forward(
         self,
-        x: torch.LongTensor,
-        x_lengths: torch.LongTensor,
-        spec_lengths: torch.LongTensor,
-        spec: torch.FloatTensor,
-        waveform: torch.FloatTensor,
-        pitch: torch.FloatTensor = None,
-        energy: torch.FloatTensor = None,
-        attn_priors: torch.FloatTensor = None,
-        d_vectors: torch.FloatTensor = None,
-        speaker_idx: torch.LongTensor = None,
+        x: torch.Tensor,
+        x_lengths: torch.Tensor,
+        spec_lengths: torch.Tensor,
+        spec: torch.Tensor,
+        waveform: torch.Tensor,
+        pitch: torch.Tensor | None = None,
+        energy: torch.Tensor | None = None,
+        attn_priors: torch.Tensor | None = None,
+        d_vectors: torch.Tensor | None = None,
+        speaker_idx: torch.Tensor | None = None,
     ) -> dict:
         """Model's forward pass.
 
         Args:
-            x (torch.LongTensor): Input character sequences.
-            x_lengths (torch.LongTensor): Input sequence lengths.
-            spec_lengths (torch.LongTensor): Spectrogram sequnce lengths. Defaults to None.
-            spec (torch.FloatTensor): Spectrogram frames. Only used when the alignment network is on. Defaults to None.
-            waveform (torch.FloatTensor): Waveform. Defaults to None.
-            pitch (torch.FloatTensor): Pitch values for each spectrogram frame. Only used when the pitch predictor is on. Defaults to None.
-            energy (torch.FloatTensor): Spectral energy values for each spectrogram frame. Only used when the energy predictor is on. Defaults to None.
+            x (torch.Tensor): Input character IDs (int64).
+            x_lengths (torch.Tensor): Input sequence lengths (int64).
+            spec_lengths (torch.Tensor): Spectrogram sequence lengths (int64). Defaults to None.
+            spec (torch.Tensor): Spectrogram frames. Only used when the alignment network is on. Defaults to None.
+            waveform (torch.Tensor): Waveform. Defaults to None.
+            pitch (torch.Tensor): Pitch values for each spectrogram frame. Only used when the pitch predictor is on. Defaults to None.
+            energy (torch.Tensor): Spectral energy values for each spectrogram frame. Only used when the energy predictor is on. Defaults to None.
             attn_priors (torch.FloatTentrasor): Attention priors for the aligner network. Defaults to None.
             aux_input (Dict): Auxiliary model inputs for multi-speaker training. Defaults to `{"d_vectors": 0, "speaker_ids": None}`.
 
