@@ -66,6 +66,9 @@ class NeuralhmmTTS(BaseTTS):
     """
 
     config: NeuralhmmTTSConfig
+    # buffers registered in __init__
+    mean: torch.Tensor
+    std: torch.Tensor
 
     def __init__(
         self,
@@ -76,27 +79,27 @@ class NeuralhmmTTS(BaseTTS):
     ):
         super().__init__(config, ap, tokenizer, speaker_manager)
 
-        # pass all config fields to `self`
-        # for fewer code change
-        for key in self.config:
-            setattr(self, key, self.config[key])
+        # Inference settings that can also be changed on the model.
+        self.sampling_temp = self.config.sampling_temp
+        self.max_sampling_time = self.config.max_sampling_time
+        self.duration_threshold = self.config.duration_threshold
 
         self.encoder = Encoder(self.config.num_chars, self.config.state_per_phone, self.config.encoder_in_out_features)
         self.neural_hmm = NeuralHMM(
-            frame_channels=self.out_channels,
-            ar_order=self.ar_order,
-            deterministic_transition=self.deterministic_transition,
-            encoder_dim=self.encoder_in_out_features,
-            prenet_type=self.prenet_type,
-            prenet_dim=self.prenet_dim,
-            prenet_n_layers=self.prenet_n_layers,
-            prenet_dropout=self.prenet_dropout,
-            prenet_dropout_at_inference=self.prenet_dropout_at_inference,
-            memory_rnn_dim=self.memory_rnn_dim,
-            outputnet_size=self.outputnet_size,
-            flat_start_params=self.flat_start_params,
-            std_floor=self.std_floor,
-            use_grad_checkpointing=self.use_grad_checkpointing,
+            frame_channels=self.config.out_channels,
+            ar_order=self.config.ar_order,
+            deterministic_transition=self.config.deterministic_transition,
+            encoder_dim=self.config.encoder_in_out_features,
+            prenet_type=self.config.prenet_type,
+            prenet_dim=self.config.prenet_dim,
+            prenet_n_layers=self.config.prenet_n_layers,
+            prenet_dropout=self.config.prenet_dropout,
+            prenet_dropout_at_inference=self.config.prenet_dropout_at_inference,
+            memory_rnn_dim=self.config.memory_rnn_dim,
+            outputnet_size=self.config.outputnet_size,
+            flat_start_params=self.config.flat_start_params,
+            std_floor=self.config.std_floor,
+            use_grad_checkpointing=self.config.use_grad_checkpointing,
         )
 
         self.register_buffer("mean", torch.tensor(0))
@@ -108,7 +111,12 @@ class NeuralhmmTTS(BaseTTS):
 
     def preprocess_batch(self, text, text_len, mels, mel_len):
         if self.mean.item() == 0 or self.std.item() == 1:
-            statistics_dict = torch.load(self.mel_statistics_parameter_path, weights_only=is_pytorch_at_least_2_4())
+            if self.config.mel_statistics_parameter_path is None:
+                msg = "`mel_statistics_parameter_path` must be set to load the mel normalization statistics."
+                raise ValueError(msg)
+            statistics_dict = torch.load(
+                self.config.mel_statistics_parameter_path, weights_only=is_pytorch_at_least_2_4()
+            )
             self.update_mean_std(statistics_dict)
 
         mels = self.normalize(mels)

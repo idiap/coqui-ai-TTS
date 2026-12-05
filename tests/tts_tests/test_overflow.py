@@ -67,7 +67,7 @@ def test_overflow_forward(get_overflow_model, create_inputs):
     input_dummy, input_lengths, mel_spec, mel_lengths = create_inputs()
     outputs = model(input_dummy, input_lengths, mel_spec, mel_lengths)
     assert outputs["log_probs"].shape == (input_dummy.shape[0],)
-    assert outputs["alignments"].shape[2] == model.state_per_phone * max(input_lengths)
+    assert outputs["alignments"].shape[2] == model.config.state_per_phone * max(input_lengths)
 
 
 def test_overflow_inference(get_overflow_model, create_inputs, config):
@@ -81,7 +81,7 @@ def test_overflow_init_from_config(config, parameter_path):
     config.mel_statistics_parameter_path = parameter_path
     config.prenet_dim = 256
     model = Overflow(config)
-    assert model.prenet_dim == config.prenet_dim
+    assert model.neural_hmm.prenet.linear_layers[-1].linear_layer.out_features == config.prenet_dim
 
 
 # Tests for Overflow Encoder
