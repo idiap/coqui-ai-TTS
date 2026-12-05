@@ -114,7 +114,8 @@ server = ["flask>=3.0.0"]
 # For ONNX export and inference
 onnx = [
     "onnx>=1.16",
-    "onnxruntime>=1.18",
+    # TODO: remove marker once onnxruntime publishes Python 3.15 wheels
+    "onnxruntime>=1.18; python_version < '3.15'",
 ]
 # Language-specific dependencies, mainly for G2P
 # Bangla
