@@ -1,5 +1,6 @@
+import math
 from dataclasses import asdict, dataclass
-from typing import Literal
+from typing import Any, Literal
 
 from coqpit import Coqpit, check_argument
 from trainer import TrainerConfig
@@ -244,6 +245,14 @@ class BaseDatasetConfig(Coqpit):
         check_argument("meta_file_train", c, restricted=True)
         check_argument("meta_file_val", c, restricted=False)
         check_argument("meta_file_attn_mask", c, restricted=False)
+
+
+def length_limits_inf_to_none(data: dict[str, Any]) -> dict[str, Any]:
+    """Replace infinite `max_audio_len`/`max_text_len` with `None`.
+
+    Configs saved by older versions used `float("inf")` to mean no limit.
+    """
+    return {k: None if k in ("max_audio_len", "max_text_len") and v == math.inf else v for k, v in data.items()}
 
 
 @dataclass
