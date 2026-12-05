@@ -204,8 +204,8 @@ Simply run the following command and you will be able to run TTS:
 
 ```bash
 docker run --rm -it -p 5002:5002 --entrypoint /bin/bash ghcr.io/idiap/coqui-tts-cpu
-python3 TTS/server/server.py --list_models #To get the list of available models
-python3 TTS/server/server.py --model_name tts_models/en/vctk/vits # To start a server
+tts-server --list_models  # To get the list of available models
+tts-server --model_name tts_models/en/vctk/vits  # To start a server
 ```
 
 You can then enjoy the TTS server [here](http://localhost:5002/). More details,
@@ -422,14 +422,14 @@ You can either use your trained model or choose a model from the provided list.
 - List the available speakers and choose a `<speaker_id>` among them:
 
   ```sh
-  tts --model_name "<language>/<dataset>/<model_name>"  --list_speaker_idxs
+  tts --model_name "<model_type>/<language>/<dataset>/<model_name>" --list_speaker_idxs
   ```
 
 - Run the multi-speaker TTS model with the target speaker ID:
 
   ```sh
   tts --text "Text for TTS." --out_path output/path/speech.wav \
-      --model_name "<language>/<dataset>/<model_name>"  --speaker_idx <speaker_id>
+      --model_name "<model_type>/<language>/<dataset>/<model_name>" --speaker_idx <speaker_id>
   ```
 
 - Run your own multi-speaker TTS model:
@@ -443,7 +443,7 @@ You can either use your trained model or choose a model from the provided list.
 #### Voice conversion models
 
 ```sh
-tts --out_path output/path/speech.wav --model_name "<language>/<dataset>/<model_name>" \
+tts --out_path output/path/speech.wav --model_name "<model_type>/<language>/<dataset>/<model_name>" \
     --source_wav <path/to/speaker/wav> --target_wav <path/to/reference/wav>
 ```
 

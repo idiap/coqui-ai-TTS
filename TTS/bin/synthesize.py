@@ -108,14 +108,14 @@ You can either use your trained model or choose a model from the provided list.
 - List the available speakers and choose a `<speaker_id>` among them:
 
   ```sh
-  tts --model_name "<language>/<dataset>/<model_name>"  --list_speaker_idxs
+  tts --model_name "<model_type>/<language>/<dataset>/<model_name>" --list_speaker_idxs
   ```
 
 - Run the multi-speaker TTS model with the target speaker ID:
 
   ```sh
   tts --text "Text for TTS." --out_path output/path/speech.wav \\
-      --model_name "<language>/<dataset>/<model_name>"  --speaker_idx <speaker_id>
+      --model_name "<model_type>/<language>/<dataset>/<model_name>" --speaker_idx <speaker_id>
   ```
 
 - Run your own multi-speaker TTS model:
@@ -129,7 +129,7 @@ You can either use your trained model or choose a model from the provided list.
 #### Voice conversion models
 
 ```sh
-tts --out_path output/path/speech.wav --model_name "<language>/<dataset>/<model_name>" \\
+tts --out_path output/path/speech.wav --model_name "<model_type>/<language>/<dataset>/<model_name>" \\
     --source_wav <path/to/speaker/wav> --target_wav <path/to/reference/wav>
 ```
 """
@@ -169,13 +169,13 @@ def parse_args(arg_list: list[str] | None) -> argparse.Namespace:
         "--model_name",
         type=str,
         default="tts_models/en/ljspeech/tacotron2-DDC",
-        help="Name of one of the pre-trained TTS models in format <language>/<dataset>/<model_name>",
+        help="Name of one of the pre-trained TTS models in format <model_type>/<language>/<dataset>/<model_name>",
     )
     parser.add_argument(
         "--vocoder_name",
         type=str,
         default=None,
-        help="Name of one of the pre-trained  vocoder models in format <language>/<dataset>/<model_name>",
+        help="Name of one of the pre-trained vocoder models in format <model_type>/<language>/<dataset>/<model_name>",
     )
 
     # Args for running custom models

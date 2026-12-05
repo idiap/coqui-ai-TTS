@@ -19,12 +19,10 @@ class TortoiseArgs(ModelArgs):
 
     Args:
         autoregressive_batch_size (int): The size of the auto-regressive batch.
-        enable_redaction (bool, optional): Whether to enable redaction. Defaults to True.
+        enable_redaction (bool, optional): Whether to enable redaction. Defaults to False.
         high_vram (bool, optional): Deprecated, has no effect.
         kv_cache (bool, optional): Whether to use the kv_cache. Defaults to True.
         num_chars (int, optional): The maximum number of characters to generate. Defaults to 255.
-
-        For UnifiedVoice model:
         ar_max_mel_tokens (int, optional): The maximum mel tokens for the autoregressive model. Defaults to 604.
         ar_max_text_tokens (int, optional): The maximum text tokens for the autoregressive model. Defaults to 402.
         ar_max_conditioning_inputs (int, optional): The maximum conditioning inputs for the autoregressive model. Defaults to 2.
@@ -35,8 +33,6 @@ class TortoiseArgs(ModelArgs):
         ar_start_text_token (int, optional): The start text token for the autoregressive model. Defaults to 255.
         ar_checkpointing (bool, optional): Whether to use checkpointing for the autoregressive model. Defaults to False.
         ar_train_solo_embeddings (bool, optional): Whether to train embeddings for the autoregressive model. Defaults to False.
-
-        For DiffTTS model:
         diff_model_channels (int, optional): The number of channels for the DiffTTS model. Defaults to 1024.
         diff_num_layers (int, optional): The number of layers for the DiffTTS model. Defaults to 10.
         diff_in_channels (int, optional): The input channels for the DiffTTS model. Defaults to 100.
@@ -48,8 +44,6 @@ class TortoiseArgs(ModelArgs):
         diff_num_heads (int, optional): The number of heads for the DiffTTS model. Defaults to 16.
         diff_layer_drop (int, optional): The layer dropout percentage for the DiffTTS model. Defaults to 0.
         diff_unconditioned_percentage (int, optional): The percentage of unconditioned inputs for the DiffTTS model. Defaults to 0.
-
-        For ConditionalLatentVariablePerseq model:
         clvp_dim_text (int): The dimension of the text input for the CLVP module. Defaults to 768.
         clvp_dim_speech (int): The dimension of the speech input for the CLVP module. Defaults to 768.
         clvp_dim_latent (int): The dimension of the latent representation for the CLVP module. Defaults to 768.

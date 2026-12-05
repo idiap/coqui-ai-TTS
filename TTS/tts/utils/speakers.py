@@ -39,7 +39,7 @@ class SpeakerManager(EmbeddingManager):
     Args:
         d_vectors_file_path (str, optional): Path to the metafile including x vectors. Defaults to "".
         speaker_id_file_path (str, optional): Path to the metafile that maps speaker names to ids used by
-        TTS models. Defaults to "".
+            TTS models. Defaults to "".
         encoder_model_path (str, optional): Path to the speaker encoder model file. Defaults to "".
         encoder_config_path (str, optional): Path to the spealer encoder config file. Defaults to "".
 

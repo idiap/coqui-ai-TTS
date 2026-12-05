@@ -229,9 +229,9 @@ class OverflowUtils:
         """Generates data parameters for flat starting the HMM.
 
         Args:
-            data_loader (torch.utils.data.Dataloader): _description_
+            data_loader (torch.utils.data.DataLoader): Training data loader.
             out_channels (int): mel spectrogram channels
-            states_per_phone (_type_): HMM states per phone
+            states_per_phone (int): HMM states per phone
         """
 
         # State related information for transition_p
