@@ -72,7 +72,7 @@ Using 🐸TTS Command line:
 tts --model_name  tts_models/multilingual/multi-dataset/bark \
     --text "This is an example." \
     --out_path "output.wav" \
-    --speaker_wav tests/data/ljspeech/wavs/*.wav
+    --speaker_wav tests/data/ljspeech/wavs/*.wav \
     --speaker_idx "ljspeech"
 
 # Random voice generation

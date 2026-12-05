@@ -31,8 +31,6 @@ class XttsArgs(ModelArgs):
         kv_cache (bool, optional): Whether to use the kv_cache. Defaults to True.
         gpt_checkpoint (str, optional): The checkpoint for the autoregressive model. Defaults to None.
         num_chars (int, optional): The maximum number of characters to generate. Defaults to 255.
-
-        For GPT model:
         gpt_max_audio_tokens (int, optional): The maximum mel tokens for the autoregressive model. Defaults to 604.
         gpt_max_text_tokens (int, optional): The maximum text tokens for the autoregressive model. Defaults to 402.
         gpt_max_prompt_tokens (int, optional): The maximum prompt tokens or the autoregressive model. Defaults to 70.

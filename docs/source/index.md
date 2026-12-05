@@ -54,6 +54,7 @@ models/xtts.md
 :caption: Main Classes
 :hidden:
 
+main_classes/tts_api
 main_classes/audio_processor
 configuration
 main_classes/dataset

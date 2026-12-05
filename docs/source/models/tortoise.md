@@ -20,6 +20,8 @@ model = Tortoise(config)
 model.load_checkpoint(config, checkpoint_dir="paths/to/models_dir/", eval=True)
 model.to("cuda")
 
+text = "Hello, my name is Manmay, how are you?"
+
 # Random speaker
 output_dict = model.synthesize(text)
 

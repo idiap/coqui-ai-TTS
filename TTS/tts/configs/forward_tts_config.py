@@ -72,14 +72,14 @@ class ForwardTTSArgs(ModelArgs):
             Length scale that multiplies the predicted durations. Larger values result slower speech. Defaults to 1.0.
 
         encoder_type (str):
-            Type of the encoder module. One of the encoders available in :class:`TTS.tts.layers.feed_forward.encoder`.
+            Type of the encoder module. One of the encoders available in ``TTS.tts.layers.feed_forward.encoder``.
             Defaults to `fftransformer` as in the paper.
 
         encoder_params (dict):
             Parameters of the encoder module. Defaults to ```{"hidden_channels_ffn": 1024, "num_heads": 1, "num_layers": 6, "dropout_p": 0.1}```
 
         decoder_type (str):
-            Type of the decoder module. One of the decoders available in :class:`TTS.tts.layers.feed_forward.decoder`.
+            Type of the decoder module. One of the decoders available in ``TTS.tts.layers.feed_forward.decoder``.
             Defaults to `fftransformer` as in the paper.
 
         decoder_params (str):

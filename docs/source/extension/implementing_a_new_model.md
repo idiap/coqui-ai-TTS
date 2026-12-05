@@ -2,7 +2,7 @@
 
 1. Implement layers.
 
-    You can either implement the layers under `TTS/tts/layers/new_model.py` or in the model file `TTS/tts/model/new_model.py`.
+    You can either implement the layers under `TTS/tts/layers/new_model.py` or in the model file `TTS/tts/models/new_model.py`.
     You can also reuse layers already implemented.
 
 2. Test layers.
@@ -25,7 +25,8 @@
 5. Implement `MyModel`.
 
     In 🐸TTS, a model class is a self-sufficient implementation of a model directing all the interactions with the other
-    components. It is enough to implement the API provided by the `BaseModel` class to comply.
+    components. It is enough to implement the API provided by the
+    {py:class}`~TTS.model.BaseTrainerModel` class to comply.
 
     A model interacts with the [Trainer
     API](https://github.com/idiap/coqui-ai-Trainer) for training, and the
@@ -34,7 +35,12 @@
 
     A 🐸TTS model must return a dictionary by the `forward()` and `inference()` functions. This dictionary must `model_outputs` key that is considered as the main model output by the `Trainer` and {py:class}`~TTS.utils.synthesizer.Synthesizer`.
 
-    You can place your `tts` model implementation under `TTS/tts/models/new_model.py` then inherit and implement {py:class}`~TTS.tts.models.base_tts.BaseTTS``.
+    You can place your `tts` model implementation under `TTS/tts/models/new_model.py` then inherit and implement {py:class}`~TTS.tts.models.base_tts.BaseTTS`.
+
+    Models are looked up by name: the `model` field of your config must match
+    the module file name, and the class name must be its CamelCase version.
+    For example, `model="new_model"` loads the class `NewModel` from
+    `TTS/tts/models/new_model.py`.
 
     There is also the `callback` interface by which you can manipulate both the model and the `Trainer` states. Callbacks give you
     an infinite flexibility to add custom behaviours for your model and training routines.
@@ -57,7 +63,7 @@
 
 8. Define `MyModelConfig`.
 
-    Place `MyModelConfig` file under `TTS/models/configs`. It is enough to
+    Place `MyModelConfig` file under `TTS/tts/configs/`. It is enough to
     inherit the {py:class}`~TTS.tts.configs.shared_configs.BaseTTSConfig` to
     make your config compatible with the `Trainer`. You should also include
     `MyModelArgs` as a field if defined. The rest of the fields should define
@@ -73,6 +79,13 @@
 You can start implementing your model by copying the following base class.
 
 ```python
+from typing import Any
+
+import torch
+from torch import nn
+from trainer.logging.base_dash_logger import BaseDashboardLogger
+
+from TTS.tts.configs.shared_configs import BaseTTSConfig
 from TTS.tts.models.base_tts import BaseTTS
 
 
@@ -86,122 +99,100 @@ class MyModel(BaseTTS):
         - 1D tensors `batch x 1`
     """
 
-    def __init__(self, config: Coqpit):
-        super().__init__()
-        self._set_model_args()
+    def __init__(self, config: BaseTTSConfig):
+        super().__init__(config)
+        # Define your layers here, e.g. based on `self.args` (your `MyModelArgs`).
 
-    def forward(self, input: torch.Tensor, *args, aux_input={}, **kwargs) -> Dict:
+    def forward(self, input: torch.Tensor, *args, aux_input: dict[str, Any] | None = None, **kwargs) -> dict[str, Any]:
         """Forward pass for the model mainly used in training.
 
         You can be flexible here and use different number of arguments and argument names since it is intended to be
         used by `train_step()` without exposing it out of the model.
 
         Args:
-            input (torch.Tensor): Input tensor.
-            aux_input (Dict): Auxiliary model inputs like embeddings, durations or any other sorts of inputs.
+            input: Input tensor.
+            aux_input: Auxiliary model inputs like embeddings, durations or any other sorts of inputs.
 
         Returns:
-            Dict: Model outputs. Main model output must be named as "model_outputs".
+            Model outputs. Main model output must be named as "model_outputs".
         """
         outputs_dict = {"model_outputs": None}
         ...
         return outputs_dict
 
-    def inference(self, input: torch.Tensor, aux_input={}) -> Dict:
+    def inference(self, input: torch.Tensor, aux_input: dict[str, Any] | None = None) -> dict[str, Any]:
         """Forward pass for inference.
 
-        We don't use `*kwargs` since it is problematic with the TorchScript API.
-
         Args:
-            input (torch.Tensor): [description]
-            aux_input (Dict): Auxiliary inputs like speaker embeddings, durations etc.
+            input: Input tensor.
+            aux_input: Auxiliary inputs like speaker embeddings, durations etc.
 
         Returns:
-            Dict: [description]
+            Model outputs. Main model output must be named as "model_outputs".
         """
         outputs_dict = {"model_outputs": None}
         ...
         return outputs_dict
 
-    def train_step(self, batch: Dict, criterion: nn.Module) -> Tuple[Dict, Dict]:
+    def train_step(self, batch: dict[str, Any], criterion: nn.Module) -> tuple[dict[str, Any], dict[str, torch.Tensor]]:
         """Perform a single training step. Run the model forward pass and compute losses.
 
         Args:
-            batch (Dict): Input tensors.
-            criterion (nn.Module): Loss layer designed for the model.
+            batch: Input tensors.
+            criterion: Loss layer designed for the model.
 
         Returns:
-            Tuple[Dict, Dict]: Model ouputs and computed losses.
+            Model outputs and computed losses.
         """
         outputs_dict = {}
         loss_dict = {}  # this returns from the criterion
         ...
         return outputs_dict, loss_dict
 
-    def train_log(self, batch: Dict, outputs: Dict, logger: "Logger", steps: int) -> None:
+    def train_log(
+        self, batch: dict[str, Any], outputs: dict[str, Any], logger: BaseDashboardLogger, steps: int
+    ) -> None:
         """Create visualizations and waveform examples for training.
 
-        For example, here you can plot spectrograms and generate sample sample waveforms from these spectrograms to
+        For example, here you can plot spectrograms and generate sample waveforms from these spectrograms to
         be projected onto Tensorboard.
 
         Args:
-            ap (AudioProcessor): audio processor used at training.
-            batch (Dict): Model inputs used at the previous training step.
-            outputs (Dict): Model outputs generated at the previous training step.
-
-        Returns:
-            Tuple[Dict, np.ndarray]: training plots and output waveform.
-        """
-        pass
-
-    def eval_step(self, batch: Dict, criterion: nn.Module) -> Tuple[Dict, Dict]:
-        """Perform a single evaluation step. Run the model forward pass and compute losses. In most cases, you can
-        call `train_step()` with no changes.
-
-        Args:
-            batch (Dict): Input tensors.
-            criterion (nn.Module): Loss layer designed for the model.
-
-        Returns:
-            Tuple[Dict, Dict]: Model ouputs and computed losses.
-        """
-        outputs_dict = {}
-        loss_dict = {}  # this returns from the criterion
-        ...
-        return outputs_dict, loss_dict
-
-    def eval_log(self, batch: Dict, outputs: Dict, logger: "Logger", steps: int) -> None:
-        """The same as `train_log()`"""
-        pass
-
-    def load_checkpoint(self, config: Coqpit, checkpoint_path: str, eval: bool = False) -> None:
-        """Load a checkpoint and get ready for training or inference.
-
-        Args:
-            config (Coqpit): Model configuration.
-            checkpoint_path (str): Path to the model checkpoint file.
-            eval (bool, optional): If true, init model for inference else for training. Defaults to False.
+            batch: Model inputs used at the previous training step.
+            outputs: Model outputs generated at the previous training step.
+            logger: Dashboard logger to send the figures and audio to.
+            steps: Current training step.
         """
         ...
 
-    def get_optimizer(self) -> Union["Optimizer", List["Optimizer"]]:
-        """Setup a return optimizer or optimizers."""
-        pass
+    def eval_step(self, batch: dict[str, Any], criterion: nn.Module) -> tuple[dict[str, Any], dict[str, torch.Tensor]]:
+        """Perform a single evaluation step. Run the model forward pass and compute losses.
 
-    def get_lr(self) -> Union[float, List[float]]:
-        """Return learning rate(s).
-
-        Returns:
-            Union[float, List[float]]: Model's initial learning rates.
+        In most cases, you can call `train_step()` with no changes.
         """
-        pass
+        return self.train_step(batch, criterion)
 
-    def get_scheduler(self, optimizer: list[torch.optim.Optimizer]):
-        pass
+    def eval_log(self, batch: dict[str, Any], outputs: dict[str, Any], logger: BaseDashboardLogger, steps: int) -> None:
+        """The same as `train_log()`."""
+        ...
+
+    def get_optimizer(self) -> torch.optim.Optimizer | list[torch.optim.Optimizer]:
+        """Set up and return optimizer(s)."""
+        ...
+
+    def get_lr(self) -> float | list[float]:
+        """Return the model's initial learning rate(s)."""
+        ...
+
+    def get_scheduler(self, optimizer: torch.optim.Optimizer | list[torch.optim.Optimizer]):
+        """Set up and return learning rate scheduler(s)."""
+        ...
 
     def get_criterion(self) -> nn.Module | list[nn.Module]:
-        pass
+        """Return the loss layer(s)."""
+        ...
 
-    def format_batch(self, batch):
-        pass
+    def format_batch(self, batch: dict[str, Any]) -> dict[str, Any]:
+        """Convert the raw batch from the data loader into model inputs."""
+        ...
 ```

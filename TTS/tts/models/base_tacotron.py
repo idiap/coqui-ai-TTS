@@ -300,7 +300,7 @@ class BaseTacotron(BaseTTS, Generic[DecoderT]):
         """Callback for setting values wrt gradual training schedule.
 
         Args:
-            trainer (TrainerTTS): TTS trainer object that is used to train this model.
+            trainer (trainer.Trainer): Trainer object that is used to train this model.
         """
         if self.config.gradual_training:
             r, batch_size = gradual_training_scheduler(trainer.total_steps_done, trainer.config)

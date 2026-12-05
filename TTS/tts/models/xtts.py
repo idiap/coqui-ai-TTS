@@ -195,7 +195,7 @@ class Xtts(BaseTTS):
         """Compute the conditioning latents for the GPT model from the given audio.
 
         Args:
-            audio (tensor): audio tensor.
+            audio (torch.Tensor): audio tensor.
             sr (int): Sample rate of the audio.
             length (int): Length of the audio in seconds. If < 0, use the whole audio. Defaults to 30.
             chunk_length (int): Length of the audio chunks in seconds. When `length == chunk_length`, the whole audio

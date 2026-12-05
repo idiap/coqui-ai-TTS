@@ -212,10 +212,11 @@ class NeuralhmmTTS(BaseTTS):
 
         Args:
             text (torch.Tensor): :math:`[B, T_in]`
-            aux_inputs (_type_, optional): _description_. Defaults to None.
+            aux_input (dict, optional): Auxiliary inputs: `x_lengths`, `sampling_temp`, `max_sampling_time` and
+                `duration_threshold`. Missing values are filled in with defaults. Defaults to None.
 
         Returns:
-            outputs: Dictionary containing the following
+            dict: Dictionary containing the following
                 - mel (torch.Tensor): :math:`[B, T_out, C]`
                 - hmm_outputs_len (torch.Tensor): :math:`[B]`
                 - state_travelled (List[List[int]]): List of lists containing the state travelled for each sample in the batch.
