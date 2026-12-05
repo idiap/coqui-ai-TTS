@@ -53,3 +53,20 @@ def test_english_times_and_negative_numbers(text: str, expected: str) -> None:
 )
 def test_turkish_capital_i(text: str, expected: str) -> None:
     assert multilingual_cleaners(text, "tr") == expected
+
+
+@pytest.mark.parametrize(
+    "lang",
+    # no "hi": num2words cannot write Hindi numbers and raises on the digits here
+    ["ar", "cs", "de", "en", "es", "fr", "hu", "it", "nl", "pl", "pt", "ru", "zh", "ko"],
+)
+def test_cleaners_do_not_depend_on_case_except_turkish(lang: str) -> None:
+    # Xtts.inference passes text to the tokenizer without lowercasing it first, so the
+    # cleaners must give the same result for any casing (only Turkish needs the case)
+    text = "Dr. Smith paid $20 for the 1ST and 2ND ticket at 8:00 AM. NASA, EU, İSTANBUL."
+    assert multilingual_cleaners(text, lang) == multilingual_cleaners(text.lower(), lang)
+
+
+def test_turkish_cleaner_needs_the_case() -> None:
+    assert multilingual_cleaners("IRMAK", "tr") == "ırmak"
+    assert multilingual_cleaners("IRMAK".lower(), "tr") == "irmak"
