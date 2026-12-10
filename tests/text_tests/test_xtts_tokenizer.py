@@ -35,20 +35,23 @@ def test_english_times_and_negative_numbers(text: str, expected: str) -> None:
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
-        # "I" is the capital of dotless "ı"
+        # "I" is the capital of dotless "ı", "İ" the capital of "i"
         ("Işık yandı.", "ışık yandı."),
         ("Iğdır ve Isparta.", "ığdır ve ısparta."),
         ("IŞIK YANDI.", "ışık yandı."),
         ("KIRMIZI IŞIKTA DUR.", "kırmızı ışıkta dur."),
+        ("Dikkat: KIRMIZI ışık.", "dikkat: kırmızı ışık."),
+        ("KIRMIZI IŞIK. Dikkat edin.", "kırmızı ışık. dikkat edin."),
         ("İstanbul'a geldim.", "istanbul'a geldim."),
-        # in mixed-case text, all-caps words without a Turkish letter keep "i"
-        ("IBAN numaranız hazır.", "iban numaranız hazır."),
-        ("IBAN'ınızı aldım.", "iban'ınızı aldım."),
-        ("ACIL durum hattı.", "acil durum hattı."),
-        # known costs: acronyms in text that is all upper case, and foreign words in
-        # title case, get "ı" too
-        ("IBAN NUMARANIZI SÖYLER MİSİNİZ?", "ıban numaranızı söyler misiniz?"),
+        ("İSTANBUL", "istanbul"),
+        # decomposed "İ" ("I" + combining dot above) is treated like "İ"
+        ("I\u0307stanbul'a geldim.", "istanbul'a geldim."),
+        ("I\u0307STANBUL", "istanbul"),
+        # known costs: acronyms, foreign words and Turkish typed without Turkish letters
+        # ("ACIL" for "ACİL") get "ı" too
+        ("IBAN numaranız hazır.", "ıban numaranız hazır."),
         ("Instagram hesabınızdan yazın.", "ınstagram hesabınızdan yazın."),
+        ("ACIL durum hattı.", "acıl durum hattı."),
     ],
 )
 def test_turkish_capital_i(text: str, expected: str) -> None:

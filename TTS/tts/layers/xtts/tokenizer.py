@@ -3,6 +3,7 @@ import logging
 import os
 import re
 import textwrap
+import unicodedata
 from functools import cached_property
 from typing import Any
 
@@ -610,29 +611,13 @@ def expand_numbers_multilingual(text, lang="en"):
     return text
 
 
-def _turkish_word_capital_i(m):
-    word = m.group(0)
-    if word.isupper() and not any(c in "ÇĞÖŞÜİ" for c in word):
-        return word
-    return word.replace("I", "ı")
-
-
-def _turkish_capital_i(text):
-    # str.lower() turns "I" into "i" and "İ" into "i" + U+0307, but in Turkish they are
-    # the capitals of "ı" and "i". In mixed-case text, an all-caps word without a Turkish
-    # letter keeps "i": it is usually an acronym ("IBAN", "ID") or Turkish typed without
-    # Turkish letters ("ACIL" for "ACİL"). Foreign words in title case get "ı" ("Instagram").
-    if any(c.islower() for c in text):
-        text = re.sub(r"\w+", _turkish_word_capital_i, text)
-    else:
-        text = text.replace("I", "ı")
-    return text.replace("İ", "i")
-
-
 def multilingual_cleaners(text, lang):
     text = text.replace('"', "")
     if lang == "tr":
-        text = _turkish_capital_i(text)
+        # str.lower() does "I" -> "i", "İ" -> "i" + U+0307, but in Turkish they are capitals
+        # of "ı/i". NFC first, so that a decomposed "İ" ("I" + U+0307) is treated like "İ".
+        text = unicodedata.normalize("NFC", text)
+        text = text.replace("I", "ı").replace("İ", "i")
     text = lowercase(text)
     text = expand_numbers_multilingual(text, lang)
     text = expand_abbreviations_multilingual(text, lang)
