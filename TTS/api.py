@@ -508,14 +508,15 @@ class TTS(nn.Module):
                 "This TTS model directly supports voice cloning, for better quality call it with "
                 "tts/tts_to_file(..., speaker_wav=...) instead."
             )
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as fp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp_dir:
             # Lazy code... save it to a temp file to resample it while reading it for VC
+            tts_wav = Path(tmp_dir) / "tts.wav"
             self.tts_to_file(
-                text=text, speaker=speaker, language=language, file_path=fp.name, split_sentences=split_sentences
+                text=text, speaker=speaker, language=language, file_path=tts_wav, split_sentences=split_sentences
             )
-        if self.voice_converter is None:
-            self.load_vc_model_by_name("voice_conversion_models/multilingual/vctk/freevc24")
-        wav = self.voice_converter.voice_conversion(source_wav=fp.name, target_wav=speaker_wav)
+            if self.voice_converter is None:
+                self.load_vc_model_by_name("voice_conversion_models/multilingual/vctk/freevc24")
+            wav = self.voice_converter.voice_conversion(source_wav=tts_wav, target_wav=speaker_wav)
         return wav
 
     def tts_with_vc_to_file(
