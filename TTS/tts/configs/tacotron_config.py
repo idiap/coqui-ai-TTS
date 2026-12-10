@@ -141,16 +141,16 @@ class TacotronConfig(BaseTTSConfig):
     model: str = "tacotron"
     # model_params: TacotronArgs = field(default_factory=lambda: TacotronArgs())
     use_gst: bool = False
-    gst: GSTConfig = None
-    gst_style_input: str = None
+    gst: GSTConfig | None = None
+    gst_style_input: str | None = None
 
     use_capacitron_vae: bool = False
-    capacitron_vae: CapacitronVAEConfig = None
+    capacitron_vae: CapacitronVAEConfig | None = None
 
     # model specific params
     num_chars: int = 0
     r: int = 2
-    gradual_training: list[list[int]] = None
+    gradual_training: list[list[int]] | None = None
     memory_size: int = -1
     prenet_type: str = "original"
     prenet_dropout: bool = True
@@ -181,7 +181,7 @@ class TacotronConfig(BaseTTSConfig):
     ddc_r: int = 6
 
     # multi-speaker settings
-    speakers_file: str = None
+    speakers_file: str | None = None
     use_speaker_embedding: bool = False
     speaker_embedding_dim: int = 512
     use_d_vector_file: bool = False

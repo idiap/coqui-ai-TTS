@@ -66,6 +66,9 @@ class AlignTTS(BaseTTS):
             else config.model_args.length_scale
         )
 
+        if self.config.model_args.num_chars is None:
+            msg = "`num_chars` must be set in the model args, e.g. from the tokenizer."
+            raise ValueError(msg)
         self.emb = nn.Embedding(self.config.model_args.num_chars, self.config.model_args.hidden_channels)
 
         self.embedded_speaker_dim = 0

@@ -59,8 +59,8 @@ def plot_transition_probabilities_to_numpy(states, transition_probabilities, out
     """Generates trainsition probabilities plot for the states and the probability of transition.
 
     Args:
-        states (torch.IntTensor): the states
-        transition_probabilities (torch.FloatTensor): the transition probabilities
+        states (torch.Tensor): the states (integer)
+        transition_probabilities (torch.Tensor): the transition probabilities
     """
     import matplotlib.pyplot as plt
 

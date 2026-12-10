@@ -103,7 +103,7 @@ def load_config(config_path: str | os.PathLike[Any]) -> BaseTrainingConfig:
     config_dict.update(data)
     model_name = _process_model_name(config_dict)
     config_class = register_config(model_name.lower())
-    config = config_class()
+    config = config_class(model=model_name)
     config.from_dict(config_dict)
     return config
 

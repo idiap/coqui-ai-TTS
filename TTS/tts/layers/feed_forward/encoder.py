@@ -1,3 +1,5 @@
+from typing import Any
+
 import torch
 from torch import nn
 
@@ -120,12 +122,12 @@ class Encoder(nn.Module):
 
     def __init__(
         self,
-        in_hidden_channels,
-        out_channels,
-        encoder_type="residual_conv_bn",
-        encoder_params=None,
-        c_in_channels=0,
-    ):
+        in_hidden_channels: int,
+        out_channels: int,
+        encoder_type: str = "residual_conv_bn",
+        encoder_params: dict[str, Any] | None = None,
+        c_in_channels: int = 0,
+    ) -> None:
         if encoder_params is None:
             encoder_params = {
                 "kernel_size": 4,
@@ -156,7 +158,7 @@ class Encoder(nn.Module):
         else:
             raise NotImplementedError(" [!] unknown encoder type.")
 
-    def forward(self, x, x_mask, g=None) -> torch.FloatTensor:
+    def forward(self, x, x_mask, g=None) -> torch.Tensor:
         """
         Shapes:
             x: [B, C, T]

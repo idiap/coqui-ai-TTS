@@ -99,9 +99,9 @@ class TTSDataset(Dataset):
         return_wav: bool = False,
         batch_group_size: int = 0,
         min_text_len: int = 0,
-        max_text_len: int = float("inf"),
+        max_text_len: int | None = None,
         min_audio_len: int = 0,
-        max_audio_len: int = float("inf"),
+        max_audio_len: int | None = None,
         phoneme_cache_path: str | None = None,
         precompute_num_workers: int = 0,
         speaker_id_mapping: dict | None = None,
@@ -144,15 +144,15 @@ class TTSDataset(Dataset):
             min_text_len (int): Minimum length of input text to be used. All shorter samples will be ignored.
                 Defaults to 0.
 
-            max_text_len (int): Maximum length of input text to be used. All longer samples will be ignored.
-                Defaults to float("inf").
+            max_text_len (int, optional): Maximum length of input text to be used. All longer samples will be
+                ignored. Defaults to None (no limit).
 
             min_audio_len (int): Minimum length of input audio to be used. All shorter samples will be ignored.
                 Defaults to 0.
 
-            max_audio_len (int): Maximum length of input audio to be used. All longer samples will be ignored.
-                The maximum length in the dataset defines the VRAM used in the training. Hence, pay attention to
-                this value if you encounter an OOM error in training. Defaults to float("inf").
+            max_audio_len (int, optional): Maximum length of input audio to be used. All longer samples will be
+                ignored. The maximum length in the dataset defines the VRAM used in the training. Hence, pay
+                attention to this value if you encounter an OOM error in training. Defaults to None (no limit).
 
             phoneme_cache_path (str): Path to cache computed phonemes. It writes phonemes of each sample to a
                 separate file. Defaults to None.
@@ -315,7 +315,7 @@ class TTSDataset(Dataset):
         # after phonemization the text length may change
         # this is a shareful 🤭 hack to prevent longer phonemes
         # TODO: find a better fix
-        if len(token_ids) > self.max_text_len or len(wav) < self.min_audio_len:
+        if (self.max_text_len is not None and len(token_ids) > self.max_text_len) or len(wav) < self.min_audio_len:
             self.rescue_item_idx += 1
             return self.load_data(self.rescue_item_idx)
 
@@ -355,13 +355,13 @@ class TTSDataset(Dataset):
         return new_samples
 
     @staticmethod
-    def filter_by_length(lengths: list[int], min_len: int, max_len: int):
+    def filter_by_length(lengths: list[int], min_len: int, max_len: int | None) -> tuple[list[int], list[int]]:
         idxs = np.argsort(lengths)  # ascending order
         ignore_idx = []
         keep_idx = []
         for idx in idxs:
             length = lengths[idx]
-            if length < min_len or length > max_len:
+            if length < min_len or (max_len is not None and length > max_len):
                 ignore_idx.append(idx)
             else:
                 keep_idx.append(idx)

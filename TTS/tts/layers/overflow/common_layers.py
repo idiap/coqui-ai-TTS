@@ -43,17 +43,17 @@ class Encoder(nn.Module):
         )
         self.rnn_state = None
 
-    def forward(self, x: torch.FloatTensor, x_len: torch.LongTensor) -> tuple[torch.FloatTensor, torch.LongTensor]:
+    def forward(self, x: torch.Tensor, x_len: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
         """Forward pass to the encoder.
 
         Args:
-            x (torch.FloatTensor): input text indices.
+            x (torch.Tensor): input text indices.
                 - shape: :math:`(b, T_{in})`
-            x_len (torch.LongTensor): input text lengths.
+            x_len (torch.Tensor): input text lengths (int64).
                 - shape: :math:`(b,)`
 
         Returns:
-            Tuple[torch.FloatTensor, torch.LongTensor]: encoder outputs and output lengths.
+            Tuple[torch.Tensor, torch.Tensor]: encoder outputs and output lengths (int64).
                 -shape: :math:`((b, T_{in} * states_per_phone, in_out_channels), (b,))`
         """
         b, T = x.shape
@@ -73,13 +73,13 @@ class Encoder(nn.Module):
         """Inference to the encoder.
 
         Args:
-            x (torch.FloatTensor): input text indices.
+            x (torch.Tensor): input text indices.
                 - shape: :math:`(b, T_{in})`
-            x_len (torch.LongTensor): input text lengths.
+            x_len (torch.Tensor): input text lengths (int64).
                 - shape: :math:`(b,)`
 
         Returns:
-            Tuple[torch.FloatTensor, torch.LongTensor]: encoder outputs and output lengths.
+            Tuple[torch.Tensor, torch.Tensor]: encoder outputs and output lengths (int64).
                 -shape: :math:`((b, T_{in} * states_per_phone, in_out_channels), (b,))`
         """
         b, T = x.shape
@@ -176,8 +176,8 @@ class Outputnet(nn.Module):
         r"""Inputs observation and returns the means, stds and transition probability for the current state
 
         Args:
-            ar_mel_inputs (torch.FloatTensor): shape (batch, prenet_dim)
-            states (torch.FloatTensor):  (batch, hidden_states, hidden_state_dim)
+            ar_mel_inputs (torch.Tensor): shape (batch, prenet_dim)
+            states (torch.Tensor):  (batch, hidden_states, hidden_state_dim)
 
         Returns:
             means: means for the emission observation for each feature
@@ -229,9 +229,9 @@ class OverflowUtils:
         """Generates data parameters for flat starting the HMM.
 
         Args:
-            data_loader (torch.utils.data.Dataloader): _description_
+            data_loader (torch.utils.data.DataLoader): Training data loader.
             out_channels (int): mel spectrogram channels
-            states_per_phone (_type_): HMM states per phone
+            states_per_phone (int): HMM states per phone
         """
 
         # State related information for transition_p

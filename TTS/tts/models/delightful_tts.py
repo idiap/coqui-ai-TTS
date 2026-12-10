@@ -141,7 +141,7 @@ class ForwardTTSE2eDataset(TTSDataset):
         # after phonemization the text length may change
         # this is a shameful 🤭 hack to prevent longer phonemes
         # TODO: find a better fix
-        if len(token_ids) > self.max_text_len or wav.shape[1] < self.min_audio_len:
+        if (self.max_text_len is not None and len(token_ids) > self.max_text_len) or wav.shape[1] < self.min_audio_len:
             self.rescue_item_idx += 1
             return self.__getitem__(self.rescue_item_idx)
 
@@ -202,7 +202,7 @@ class ForwardTTSE2eDataset(TTSDataset):
         B = len(batch)
         batch = {k: [dic[k] for dic in batch] for k in batch[0]}
 
-        max_text_len = max([len(x) for x in batch["token_ids"]])
+        max_text_len = max(len(x) for x in batch["token_ids"])
         token_lens = torch.LongTensor(batch["token_len"])
         token_rel_lens = token_lens / token_lens.max()
 
@@ -408,27 +408,27 @@ class DelightfulTTS(BaseTTSE2E):
 
     def forward(
         self,
-        x: torch.LongTensor,
-        x_lengths: torch.LongTensor,
-        spec_lengths: torch.LongTensor,
-        spec: torch.FloatTensor,
-        waveform: torch.FloatTensor,
-        pitch: torch.FloatTensor = None,
-        energy: torch.FloatTensor = None,
-        attn_priors: torch.FloatTensor = None,
-        d_vectors: torch.FloatTensor = None,
-        speaker_idx: torch.LongTensor = None,
+        x: torch.Tensor,
+        x_lengths: torch.Tensor,
+        spec_lengths: torch.Tensor,
+        spec: torch.Tensor,
+        waveform: torch.Tensor,
+        pitch: torch.Tensor | None = None,
+        energy: torch.Tensor | None = None,
+        attn_priors: torch.Tensor | None = None,
+        d_vectors: torch.Tensor | None = None,
+        speaker_idx: torch.Tensor | None = None,
     ) -> dict:
         """Model's forward pass.
 
         Args:
-            x (torch.LongTensor): Input character sequences.
-            x_lengths (torch.LongTensor): Input sequence lengths.
-            spec_lengths (torch.LongTensor): Spectrogram sequnce lengths. Defaults to None.
-            spec (torch.FloatTensor): Spectrogram frames. Only used when the alignment network is on. Defaults to None.
-            waveform (torch.FloatTensor): Waveform. Defaults to None.
-            pitch (torch.FloatTensor): Pitch values for each spectrogram frame. Only used when the pitch predictor is on. Defaults to None.
-            energy (torch.FloatTensor): Spectral energy values for each spectrogram frame. Only used when the energy predictor is on. Defaults to None.
+            x (torch.Tensor): Input character IDs (int64).
+            x_lengths (torch.Tensor): Input sequence lengths (int64).
+            spec_lengths (torch.Tensor): Spectrogram sequence lengths (int64). Defaults to None.
+            spec (torch.Tensor): Spectrogram frames. Only used when the alignment network is on. Defaults to None.
+            waveform (torch.Tensor): Waveform. Defaults to None.
+            pitch (torch.Tensor): Pitch values for each spectrogram frame. Only used when the pitch predictor is on. Defaults to None.
+            energy (torch.Tensor): Spectral energy values for each spectrogram frame. Only used when the energy predictor is on. Defaults to None.
             attn_priors (torch.FloatTentrasor): Attention priors for the aligner network. Defaults to None.
             aux_input (Dict): Auxiliary model inputs for multi-speaker training. Defaults to `{"d_vectors": 0, "speaker_ids": None}`.
 
@@ -556,7 +556,7 @@ class DelightfulTTS(BaseTTSE2E):
                 )
 
                 # compute loss
-                with torch.autocast("cuda", enabled=False):  # use float32 for the criterion
+                with torch.autocast(self.device.type, enabled=False):  # use float32 for the criterion
                     loss_dict = criterion(
                         scores_disc_fake=scores_d_fake,
                         scores_disc_real=scores_d_real,
@@ -567,7 +567,7 @@ class DelightfulTTS(BaseTTSE2E):
         if optimizer_idx == 1:
             mel = batch["mel_input"]
             # compute melspec segment
-            with torch.autocast("cuda", enabled=False):
+            with torch.autocast(self.device.type, enabled=False):
                 mel_slice = segment(
                     mel.float(), self.model_outputs_cache["slice_ids"], self.args.spec_segment_size, pad_short=True
                 )
@@ -595,7 +595,7 @@ class DelightfulTTS(BaseTTSE2E):
                 )
 
             # compute losses
-            with torch.autocast("cuda", enabled=True):  # use float32 for the criterion
+            with torch.autocast(self.device.type, enabled=True):  # use float32 for the criterion
                 loss_dict = criterion(
                     mel_output=self.model_outputs_cache["acoustic_model_outputs"].transpose(1, 2),
                     mel_target=batch["mel_input"],
@@ -954,7 +954,7 @@ class DelightfulTTS(BaseTTSE2E):
         config: Coqpit,
         *,
         is_eval: bool = False,
-        samples: list[Any] | None = None,
+        samples: list[Any],
         verbose: bool = True,
     ) -> torch.utils.data.DataLoader:
         # init dataloader
@@ -1007,7 +1007,7 @@ class DelightfulTTS(BaseTTSE2E):
 
     def get_optimizer(self) -> list:
         """Initiate and return the GAN optimizers based on the config parameters.
-        It returnes 2 optimizers in a list. First one is for the generator and the second one is for the discriminator.
+        It returns 2 optimizers in a list. First one is for the discriminator and the second one is for the generator.
         Returns:
             List: optimizers.
         """
@@ -1037,8 +1037,8 @@ class DelightfulTTS(BaseTTSE2E):
         Returns:
             List: Schedulers, one for each optimizer.
         """
-        scheduler_D = get_scheduler(self.config.lr_scheduler_gen, self.config.lr_scheduler_gen_params, optimizer[0])
-        scheduler_G = get_scheduler(self.config.lr_scheduler_disc, self.config.lr_scheduler_disc_params, optimizer[1])
+        scheduler_D = get_scheduler(self.config.lr_scheduler_disc, self.config.lr_scheduler_disc_params, optimizer[0])
+        scheduler_G = get_scheduler(self.config.lr_scheduler_gen, self.config.lr_scheduler_gen_params, optimizer[1])
         return [scheduler_D, scheduler_G]
 
     def on_epoch_end(self, trainer: Trainer) -> None:

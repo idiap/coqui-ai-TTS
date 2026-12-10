@@ -93,6 +93,12 @@ autodoc_docstring_signature = True
 
 napoleon_custom_sections = [("Shapes", "shape")]
 
+intersphinx_mapping = {
+    "python": ("https://docs.python.org/3", None),
+    "numpy": ("https://numpy.org/doc/stable/", None),
+    "torch": ("https://docs.pytorch.org/docs/stable/", None),
+}
+
 
 # -- Options for HTML output -------------------------------------------------
 
@@ -100,7 +106,6 @@ napoleon_custom_sections = [("Shapes", "shape")]
 # a list of builtin themes.
 #
 html_theme = "furo"
-html_tite = "TTS"
 html_theme_options = {
     "light_logo": "logo.png",
     "dark_logo": "logo.png",

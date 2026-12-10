@@ -7,6 +7,7 @@ import contextlib
 import importlib.metadata
 import logging
 import sys
+import warnings
 from argparse import RawTextHelpFormatter
 
 from TTS.utils.generic_utils import ConsoleFormatter, setup_logger
@@ -107,14 +108,14 @@ You can either use your trained model or choose a model from the provided list.
 - List the available speakers and choose a `<speaker_id>` among them:
 
   ```sh
-  tts --model_name "<language>/<dataset>/<model_name>"  --list_speaker_idxs
+  tts --model_name "<model_type>/<language>/<dataset>/<model_name>" --list_speaker_idxs
   ```
 
 - Run the multi-speaker TTS model with the target speaker ID:
 
   ```sh
   tts --text "Text for TTS." --out_path output/path/speech.wav \\
-      --model_name "<language>/<dataset>/<model_name>"  --speaker_idx <speaker_id>
+      --model_name "<model_type>/<language>/<dataset>/<model_name>" --speaker_idx <speaker_id>
   ```
 
 - Run your own multi-speaker TTS model:
@@ -128,7 +129,7 @@ You can either use your trained model or choose a model from the provided list.
 #### Voice conversion models
 
 ```sh
-tts --out_path output/path/speech.wav --model_name "<language>/<dataset>/<model_name>" \\
+tts --out_path output/path/speech.wav --model_name "<model_type>/<language>/<dataset>/<model_name>" \\
     --source_wav <path/to/speaker/wav> --target_wav <path/to/reference/wav>
 ```
 """
@@ -168,13 +169,13 @@ def parse_args(arg_list: list[str] | None) -> argparse.Namespace:
         "--model_name",
         type=str,
         default="tts_models/en/ljspeech/tacotron2-DDC",
-        help="Name of one of the pre-trained TTS models in format <language>/<dataset>/<model_name>",
+        help="Name of one of the pre-trained TTS models in format <model_type>/<language>/<dataset>/<model_name>",
     )
     parser.add_argument(
         "--vocoder_name",
         type=str,
         default=None,
-        help="Name of one of the pre-trained  vocoder models in format <language>/<dataset>/<model_name>",
+        help="Name of one of the pre-trained vocoder models in format <model_type>/<language>/<dataset>/<model_name>",
     )
 
     # Args for running custom models
@@ -191,7 +192,7 @@ def parse_args(arg_list: list[str] | None) -> argparse.Namespace:
         default="tts_output.wav",
         help="Output wav file path.",
     )
-    parser.add_argument("--use_cuda", action="store_true", help="Run model on CUDA.")
+    parser.add_argument("--use_cuda", action="store_true", help="DEPRECATED, use `--device cuda`.")
     parser.add_argument("--device", type=str, help="Device to run model on.", default="cpu")
     parser.add_argument(
         "--vocoder_path",
@@ -353,6 +354,7 @@ def main(arg_list: list[str] | None = None) -> None:
 
         device = args.device
         if args.use_cuda:
+            warnings.warn("`--use_cuda` is deprecated, use `--device cuda` instead.", DeprecationWarning, stacklevel=2)
             device = "cuda"
         # A local model will take precedence if specified via modeL_path
         model_name = args.model_name if args.model_path is None else None
