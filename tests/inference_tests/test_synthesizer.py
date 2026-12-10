@@ -8,7 +8,9 @@ from trainer.io import save_checkpoint
 from tests import get_tests_input_path
 from TTS.config import load_config
 from TTS.tts.models import setup_model
-from TTS.utils.synthesizer import Synthesizer
+from TTS.utils.synthesizer import PAD_SILENCE_SAMPLES, Synthesizer
+from TTS.vocoder.configs import MultibandMelganConfig
+from TTS.vocoder.models import setup_model as setup_vocoder_model
 
 CURRENT_STEP = 10
 TTS_CONFIG = str(Path(get_tests_input_path()) / "dummy_model_config.json")
@@ -138,3 +140,37 @@ def test_synthesizer_timestamps(tmp_path):
 
     output_no_split = synthesizer.tts("Hello world. This is a test.", split_sentences=False, return_dict=True)
     assert len(output_no_split["segments"]) == 1
+
+
+def test_synthesizer_timestamps_use_output_sample_rate(tmp_path):
+    """Segment times follow the returned audio, here from a vocoder at twice the TTS sample rate."""
+    tts_config = load_config(TTS_CONFIG)
+    tts_config.max_decoder_steps = 50
+    tts_config_path = str(tmp_path / "tts_config.json")
+    tts_config.save_json(tts_config_path)
+    save_checkpoint(tts_config, setup_model(tts_config), str(tmp_path), current_step=CURRENT_STEP, epoch=1)
+
+    vocoder_config = MultibandMelganConfig()
+    vocoder_config.audio = tts_config.audio.copy()
+    vocoder_config.audio.sample_rate = 2 * tts_config.audio.sample_rate
+    vocoder_dir = tmp_path / "vocoder"
+    vocoder_dir.mkdir()
+    vocoder_config_path = str(vocoder_dir / "config.json")
+    vocoder_config.save_json(vocoder_config_path)
+    save_checkpoint(
+        vocoder_config, setup_vocoder_model(vocoder_config), str(vocoder_dir), current_step=CURRENT_STEP, epoch=1
+    )
+
+    checkpoint_name = f"checkpoint_{CURRENT_STEP}.pth"
+    synth = Synthesizer(
+        tts_checkpoint=str(tmp_path / checkpoint_name),
+        tts_config_path=tts_config_path,
+        vocoder_checkpoint=str(vocoder_dir / checkpoint_name),
+        vocoder_config=vocoder_config_path,
+    )
+    assert synth.output_sample_rate == 2 * tts_config.audio.sample_rate
+
+    output = synth.tts("Hello world. This is a test.", return_dict=True)
+    duration = len(output["wav"]) / synth.output_sample_rate
+    pad = PAD_SILENCE_SAMPLES / synth.output_sample_rate
+    assert output["segments"][-1]["end"] + pad == pytest.approx(duration)
