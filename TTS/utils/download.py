@@ -8,8 +8,10 @@ import urllib
 import urllib.request
 import zipfile
 from collections.abc import Iterable
+from http import HTTPStatus
 from os.path import expanduser
 from typing import Any
+from urllib.error import URLError
 
 from torch.utils.model_zoo import tqdm
 
@@ -49,6 +51,10 @@ def stream_url(
             disable=not progress_bar,
         ) as pbar,
     ):
+        if start_byte and upointer.status != HTTPStatus.PARTIAL_CONTENT:
+            msg = "Server did not honor the byte range; cannot resume without corrupting the existing file."
+            raise URLError(msg)
+
         num_bytes = 0
         while True:
             chunk = upointer.read(block_size)
