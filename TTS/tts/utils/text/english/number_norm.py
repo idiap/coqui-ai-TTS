@@ -23,7 +23,7 @@ def _expand_num(n: int) -> str:
 
 
 _comma_number_re = re.compile(r"([0-9][0-9\,]+[0-9])")
-_decimal_number_re = re.compile(r"([0-9]+\.[0-9]+)")
+_decimal_number_re = re.compile(r"(-?[0-9]+)\.([0-9]+)")
 _currency_re = re.compile(r"(£|\$|€|¥)([0-9\,\.]*[0-9]+)")
 _ordinal_re = re.compile(r"[0-9]+(st|nd|rd|th)")
 _number_re = re.compile(r"-?[0-9]+")
@@ -34,7 +34,11 @@ def _remove_commas(m: re.Match) -> str:
 
 
 def _expand_decimal_point(m: re.Match) -> str:
-    return m.group(1).replace(".", " point ")
+    # Leave each digit separate for _expand_number, including fractional zeros.
+    integer, fraction = m.groups()
+    if integer.startswith("-"):
+        integer = "minus " + integer[1:]
+    return f"{integer} point {' '.join(fraction)}"
 
 
 def __expand_currency(value: str, inflection: dict[float, str]) -> str:
