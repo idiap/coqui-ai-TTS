@@ -19,14 +19,14 @@ abbreviations_it = [
     (_c(r"\batt\.?\b" + _END), "attenzione"),
     (_c(r"\bc\.?\s*a\.?\b" + _END), "cortese attenzione"),  # often "alla c.a."
     # --- People / titles / professions
-    (_c(r"\bsig\.?" + _END), "signor"),
     (_c(r"\bsig\.?\s*ra\.?" + _END), "signora"),
     (_c(r"\bsig\.?\s*na\.?" + _END), "signorina"),
+    (_c(r"\bsig\.?" + _END), "signor"),
     (_c(r"\bsigg\.?" + _END), "signori"),
+    (_c(r"\bdott\.?\s*ssa\.?" + _END), "dottoressa"),
     (_c(r"\bdott\.?\b" + _END), "dottore"),
-    (_c(r"\bdott\.?\s*ssa\.?\b" + _END), "dottoressa"),
+    (_c(r"\bprof\.?\s*ssa\.?" + _END), "professoressa"),
     (_c(r"\bprof\.?\b" + _END), "professore"),
-    (_c(r"\bprof\.?\s*ssa\.?\b" + _END), "professoressa"),
     (_c(r"\bing\.?\b" + _END), "ingegnere"),
     (_c(r"\barch\.?\b" + _END), "architetto"),
     (_c(r"\bavv\.?\b" + _END), "avvocato"),
