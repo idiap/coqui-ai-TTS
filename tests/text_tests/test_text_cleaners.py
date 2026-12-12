@@ -186,3 +186,9 @@ def test_tokenizer_language_dependent_cleaning(
 def test_basic_turkish_cleaners() -> None:
     assert basic_turkish_cleaners("İZMİR IĞDIR") == "izmir ığdır"
     assert basic_turkish_cleaners("I\u0307stanbul") == "istanbul"
+
+
+def test_italian_feminine_titles() -> None:
+    assert italian_cleaners("La Sig.ra Rossi") == "la signora rossi"
+    assert italian_cleaners("La Dott.ssa Bianchi") == "la dottoressa bianchi"
+    assert italian_cleaners("La Prof.ssa Verdi") == "la professoressa verdi"
