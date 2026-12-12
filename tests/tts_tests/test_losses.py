@@ -2,7 +2,15 @@ import unittest
 
 import torch as T
 
-from TTS.tts.layers.losses import BCELossMasked, L1LossMasked, MSELossMasked, SSIMLoss
+from TTS.tts.configs.fast_pitch_config import FastPitchConfig
+from TTS.tts.layers.losses import (
+    BCELossMasked,
+    ForwardTTSLoss,
+    L1LossMasked,
+    MSELossMasked,
+    SSIMLoss,
+    _binary_alignment_loss,
+)
 from TTS.tts.utils.helpers import sequence_mask
 
 
@@ -237,3 +245,50 @@ class BCELossTest(unittest.TestCase):
         loss_early = layer(early_x, target, length)
         loss_late = layer(late_x, target, length)
         self.assertGreater(loss_early.item(), loss_late.item())
+
+
+class ForwardTTSLossTests(unittest.TestCase):
+    @staticmethod
+    def _config(**kwargs):
+        config = FastPitchConfig(**kwargs)
+        config.model_args.use_pitch = False
+        config.model_args.use_energy = False
+        config.model_args.use_aligner = False
+        return config
+
+    def test_ssim_loss(self):
+        T.manual_seed(0)
+        decoder_output = T.rand(2, 40, 24)
+        decoder_target = T.rand(2, 40, 24)
+        decoder_lens = T.tensor([40, 31])
+        config = self._config(use_ssim_loss=True, ssim_loss_alpha=0.5, spec_loss_alpha=0.0, dur_loss_alpha=0.0)
+        layer = ForwardTTSLoss(config)
+        output = layer(decoder_output, decoder_target, decoder_lens, *[None] * 6, T.tensor([6, 4]))
+        expected = 0.5 * SSIMLoss()(decoder_output, decoder_target, decoder_lens)
+        self.assertIn("loss_ssim", output)
+        self.assertAlmostEqual(output["loss"].item(), expected.item(), places=6)
+        self.assertAlmostEqual(output["loss_ssim"].item(), expected.item(), places=6)
+
+    def test_binary_alignment_loss_warmup(self):
+        T.manual_seed(0)
+        decoder_output = T.rand(2, 40, 24)
+        decoder_lens = T.tensor([40, 31])
+        alignment_hard = T.zeros(2, 40, 6)
+        alignment_hard[:, T.arange(40), T.arange(40) * 6 // 40] = 1.0
+        alignment_soft = T.softmax(T.randn(2, 40, 6), dim=-1)
+        config = self._config(use_ssim_loss=False, spec_loss_alpha=0.0, dur_loss_alpha=0.0, binary_align_loss_alpha=0.5)
+        layer = ForwardTTSLoss(config)
+        full_loss = 0.5 * _binary_alignment_loss(alignment_hard, alignment_soft).item()
+        for weight in (0.0, 0.25, 1.0):
+            output = layer(
+                decoder_output,
+                decoder_output,
+                decoder_lens,
+                *[None] * 6,
+                T.tensor([6, 4]),
+                alignment_hard=alignment_hard,
+                alignment_soft=alignment_soft,
+                binary_loss_weight=weight,
+            )
+            self.assertAlmostEqual(float(output["loss"]), weight * full_loss, places=5)
+            self.assertAlmostEqual(float(output["loss_binary_alignment"]), weight * full_loss, places=5)
