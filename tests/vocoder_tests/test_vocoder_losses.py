@@ -6,7 +6,8 @@ from tests import get_tests_input_path
 from TTS.config import BaseAudioConfig
 from TTS.utils.audio import AudioProcessor
 from TTS.utils.audio.numpy_transforms import stft
-from TTS.vocoder.layers.losses import MelganFeatureLoss, MultiScaleSTFTLoss, STFTLoss, TorchSTFT
+from TTS.vocoder.configs import MultibandMelganConfig
+from TTS.vocoder.layers.losses import GeneratorLoss, MelganFeatureLoss, MultiScaleSTFTLoss, STFTLoss, TorchSTFT
 
 WAV_FILE = os.path.join(get_tests_input_path(), "example_1.wav")
 
@@ -86,3 +87,25 @@ def test_melgan_feature_loss():
     loss_func = MelganFeatureLoss()
     loss = loss_func(feats_fake, feats_real)
     assert loss.item() == 0
+
+
+def test_hinge_generator_loss():
+    config = MultibandMelganConfig(
+        use_stft_loss=False,
+        use_subband_stft_loss=False,
+        use_mse_gan_loss=False,
+        use_hinge_gan_loss=True,
+        use_feat_match_loss=False,
+        hinge_G_loss_weight=2.5,
+    )
+    criterion = GeneratorLoss(config)
+    assert criterion.hinge_gan_loss_weight == 2.5
+    # multi-scale discriminator outputs
+    scores_fake = [torch.tensor([0.3, -0.2]), torch.tensor([2.0, 0.5])]
+    loss_dict = criterion(scores_fake=scores_fake)
+    expected = -(scores_fake[0].mean() + scores_fake[1].mean()) / 2
+    assert torch.isclose(loss_dict["G_hinge_fake_loss"], expected)
+    assert torch.isclose(loss_dict["loss"], 2.5 * expected)
+    # no discriminator scores (e.g. before `steps_to_start_discriminator`)
+    loss_dict = criterion(scores_fake=None)
+    assert loss_dict["loss"] == 0

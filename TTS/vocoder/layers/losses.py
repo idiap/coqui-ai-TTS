@@ -102,11 +102,14 @@ class MSEGLoss(nn.Module):
 
 
 class HingeGLoss(nn.Module):
-    """Hinge Discriminator Loss"""
+    """Hinge Generator Loss
 
-    def forward(self, score_real):
-        # TODO: this might be wrong
-        loss_fake = torch.mean(F.relu(1.0 - score_real))
+    The generator counterpart of the hinge discriminator loss is ``-mean(D(G(z)))``, see eq. 2 of the MelGAN paper
+    https://arxiv.org/abs/1910.06711
+    """
+
+    def forward(self, score_fake):
+        loss_fake = -torch.mean(score_fake)
         return loss_fake
 
 
@@ -232,7 +235,7 @@ class GeneratorLoss(nn.Module):
         self.stft_loss_weight = C.stft_loss_weight if "stft_loss_weight" in C else 0.0
         self.subband_stft_loss_weight = C.subband_stft_loss_weight if "subband_stft_loss_weight" in C else 0.0
         self.mse_gan_loss_weight = C.mse_G_loss_weight if "mse_G_loss_weight" in C else 0.0
-        self.hinge_gan_loss_weight = C.hinge_G_loss_weight if "hinde_G_loss_weight" in C else 0.0
+        self.hinge_gan_loss_weight = C.hinge_G_loss_weight if "hinge_G_loss_weight" in C else 0.0
         self.feat_match_loss_weight = C.feat_match_loss_weight if "feat_match_loss_weight" in C else 0.0
         self.l1_spec_loss_weight = C.l1_spec_loss_weight if "l1_spec_loss_weight" in C else 0.0
 
@@ -284,7 +287,7 @@ class GeneratorLoss(nn.Module):
             adv_loss = adv_loss + self.mse_gan_loss_weight * mse_fake_loss
 
         # multiscale Hinge adversarial loss
-        if self.use_hinge_gan_loss and not scores_fake is not None:
+        if self.use_hinge_gan_loss and scores_fake is not None:
             hinge_fake_loss = _apply_G_adv_loss(scores_fake, self.hinge_loss)
             return_dict["G_hinge_fake_loss"] = hinge_fake_loss
             adv_loss = adv_loss + self.hinge_gan_loss_weight * hinge_fake_loss
