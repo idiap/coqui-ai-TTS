@@ -43,6 +43,12 @@ def test_currency() -> None:
     assert phoneme_cleaners("It's €10.50") == "It's ten euros fifty cents"
 
 
+def test_decimal_digits() -> None:
+    assert phoneme_cleaners("0.05") == "zero point zero five"
+    assert english_cleaners("1.250") == "one point two five zero"
+    assert english_cleaners("-0.5") == "minus zero point five"
+
+
 def test_expand_numbers() -> None:
     assert phoneme_cleaners("-1") == "minus one"
     assert phoneme_cleaners("1") == "one"
