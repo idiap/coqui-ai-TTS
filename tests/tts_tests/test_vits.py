@@ -313,6 +313,18 @@ def test_voice_conversion():
     assert z_hat.shape == (1, args.hidden_channels, spec_len)
 
 
+def test_voice_conversion_with_speaker_names(device):
+    speakers = get_test_speakers(4)
+    args = VitsArgs(use_speaker_embedding=True)
+    model = Vits(VitsConfig(model_args=args, speakers=speakers)).to(device)
+
+    wav = model.voice_conversion(WAV_FILE, None, source_speaker=speakers[0], speaker=speakers[1])
+
+    assert wav.ndim == 1
+    assert wav.shape[0] > 0
+    assert wav.shape[0] % model.config.audio.hop_length == 0
+
+
 def test_forward(device):
     config = VitsConfig(use_speaker_embedding=True)
     config.model_args.spec_segment_size = 10
