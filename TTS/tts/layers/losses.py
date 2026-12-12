@@ -460,7 +460,7 @@ class TacotronLoss(torch.nn.Module):
         stop_loss = (
             self.criterion_st(stopnet_output, stopnet_target, stop_target_length)
             if self.config.stopnet
-            else torch.zeros(1)
+            else torch.zeros((), device=loss.device)
         )
         loss += stop_loss
         return_dict["stopnet_loss"] = stop_loss
@@ -509,7 +509,7 @@ class TacotronLoss(torch.nn.Module):
         # decoder ssim loss
         if self.config.decoder_ssim_alpha > 0:
             decoder_ssim_loss = self.criterion_ssim(decoder_output, mel_input, output_lens)
-            loss += decoder_ssim_loss * self.postnet_ssim_alpha
+            loss += decoder_ssim_loss * self.decoder_ssim_alpha
             return_dict["decoder_ssim_loss"] = decoder_ssim_loss
 
         # postnet ssim loss
@@ -615,7 +615,7 @@ class AlignTTSLoss(nn.Module):
             ssim_loss = self.ssim(decoder_output, decoder_target, decoder_output_lens)
         elif phase == 2:
             mdn_loss = self.mdn_loss(logp, input_lens, decoder_output_lens)
-            spec_loss = self.spec_lossX(decoder_output, decoder_target, decoder_output_lens)
+            spec_loss = self.spec_loss(decoder_output, decoder_target, decoder_output_lens)
             ssim_loss = self.ssim(decoder_output, decoder_target, decoder_output_lens)
         elif phase == 3:
             dur_loss = self.dur_loss(dur_output.unsqueeze(2), dur_target.unsqueeze(2), input_lens)

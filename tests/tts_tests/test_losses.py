@@ -2,7 +2,9 @@ import unittest
 
 import torch as T
 
-from TTS.tts.layers.losses import BCELossMasked, L1LossMasked, MSELossMasked, SSIMLoss
+from TTS.tts.configs.align_tts_config import AlignTTSConfig
+from TTS.tts.configs.tacotron2_config import Tacotron2Config
+from TTS.tts.layers.losses import AlignTTSLoss, BCELossMasked, L1LossMasked, MSELossMasked, SSIMLoss, TacotronLoss
 from TTS.tts.utils.helpers import sequence_mask
 
 
@@ -237,3 +239,64 @@ class BCELossTest(unittest.TestCase):
         loss_early = layer(early_x, target, length)
         loss_late = layer(late_x, target, length)
         self.assertGreater(loss_early.item(), loss_late.item())
+
+
+class TacotronLossTests(unittest.TestCase):
+    @staticmethod
+    def _inputs():
+        T.manual_seed(0)
+        decoder_output = T.rand(2, 40, 24)
+        mel_input = T.rand(2, 40, 24)
+        output_lens = T.tensor([40, 31])
+        return decoder_output, mel_input, output_lens
+
+    @staticmethod
+    def _config(**kwargs):
+        return Tacotron2Config(
+            decoder_loss_alpha=1.0,
+            postnet_loss_alpha=1.0,
+            decoder_diff_spec_alpha=0.0,
+            postnet_diff_spec_alpha=0.0,
+            ga_alpha=0.0,
+            **kwargs,
+        )
+
+    def _forward(self, layer, decoder_output, mel_input, output_lens):
+        stop = T.zeros(2, 40)
+        # postnet output == target, so only the decoder terms (and the stopnet) contribute
+        return layer(
+            mel_input, decoder_output, mel_input, None, stop, stop, output_lens, None, output_lens, *[None] * 5
+        )
+
+    def test_decoder_ssim_alpha(self):
+        decoder_output, mel_input, output_lens = self._inputs()
+        config = self._config(decoder_ssim_alpha=0.5, postnet_ssim_alpha=0.25)
+        output = self._forward(TacotronLoss(config), decoder_output, mel_input, output_lens)
+        expected = (
+            output["decoder_loss"]
+            + output["postnet_loss"]
+            + output["stopnet_loss"]
+            + 0.5 * output["decoder_ssim_loss"]
+            + 0.25 * output["postnet_ssim_loss"]
+        )
+        self.assertAlmostEqual(output["loss"].item(), expected.item(), places=5)
+
+    def test_without_stopnet(self):
+        decoder_output, mel_input, output_lens = self._inputs()
+        config = self._config(stopnet=False, decoder_ssim_alpha=0.0, postnet_ssim_alpha=0.0)
+        output = self._forward(TacotronLoss(config), decoder_output, mel_input, output_lens)
+        self.assertAlmostEqual(output["loss"].item(), output["decoder_loss"].item(), places=6)
+
+
+class AlignTTSLossTests(unittest.TestCase):
+    def test_phase_2(self):
+        T.manual_seed(0)
+        decoder_output = T.rand(2, 40, 24)
+        decoder_target = T.rand(2, 40, 24)
+        decoder_lens = T.tensor([40, 31])
+        input_lens = T.tensor([6, 4])
+        logp = T.log_softmax(T.randn(2, 6, 40), dim=1)
+        layer = AlignTTSLoss(AlignTTSConfig())
+        output = layer(logp, decoder_output, decoder_target, decoder_lens, None, None, input_lens, phase=2)
+        self.assertGreater(output["loss_l1"].item(), 0.0)
+        self.assertGreater(output["mdn_loss"].item(), 0.0)
