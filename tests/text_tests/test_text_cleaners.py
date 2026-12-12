@@ -166,3 +166,9 @@ def test_tokenizer_language_dependent_cleaning(
     token_ids = tokenizer_with_cleaner.text_to_ids(text, language=lang)
     result = tokenizer_with_cleaner.ids_to_text(token_ids)
     assert result == expected
+
+
+def test_italian_feminine_titles() -> None:
+    assert italian_cleaners("La Sig.ra Rossi") == "la signora rossi"
+    assert italian_cleaners("La Dott.ssa Bianchi") == "la dottoressa bianchi"
+    assert italian_cleaners("La Prof.ssa Verdi") == "la professoressa verdi"
