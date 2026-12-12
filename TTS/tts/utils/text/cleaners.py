@@ -153,7 +153,7 @@ def basic_german_cleaners(text: str, lang: str | None = "de") -> str:
 def basic_turkish_cleaners(text: str, lang: str | None = "tr") -> str:
     """Pipeline for Turkish text."""
     text = normalize_unicode(text)
-    text = text.replace("I", "ı")
+    text = text.replace("I", "ı").replace("İ", "i")
     text = lowercase(text)
     text = collapse_whitespace(text)
     return text

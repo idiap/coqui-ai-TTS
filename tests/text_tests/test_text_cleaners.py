@@ -2,6 +2,7 @@ import pytest
 
 from TTS.tts.utils.text.characters import Graphemes
 from TTS.tts.utils.text.cleaners import (
+    basic_turkish_cleaners,
     english_cleaners,
     french_cleaners,
     italian_cleaners,
@@ -166,3 +167,8 @@ def test_tokenizer_language_dependent_cleaning(
     token_ids = tokenizer_with_cleaner.text_to_ids(text, language=lang)
     result = tokenizer_with_cleaner.ids_to_text(token_ids)
     assert result == expected
+
+
+def test_basic_turkish_cleaners() -> None:
+    assert basic_turkish_cleaners("İZMİR IĞDIR") == "izmir ığdır"
+    assert basic_turkish_cleaners("I\u0307stanbul") == "istanbul"
