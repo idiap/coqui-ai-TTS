@@ -73,3 +73,18 @@ def test_cleaners_do_not_depend_on_case_except_turkish(lang: str) -> None:
 def test_turkish_cleaner_needs_the_case() -> None:
     assert multilingual_cleaners("IRMAK", "tr") == "ırmak"
     assert multilingual_cleaners("IRMAK".lower(), "tr") == "irmak"
+
+
+@pytest.mark.parametrize(
+    ("text", "ascii_text"),
+    [
+        ("عندي ٢٥ كتابا", "عندي 25 كتابا"),
+        ("السعر ١٬٢٣٤ ريال", "السعر 1234 ريال"),
+        ("الوزن ٣٫٥ كجم", "الوزن 3.5 كجم"),
+        ("عندي ۲۵ کتابا", "عندي 25 کتابا"),
+    ],
+)
+def test_arabic_script_digits_are_expanded_like_ascii_digits(text: str, ascii_text: str) -> None:
+    expanded = multilingual_cleaners(text, "ar")
+    assert not any(c.isdigit() for c in expanded)
+    assert expanded == multilingual_cleaners(ascii_text, "ar")
