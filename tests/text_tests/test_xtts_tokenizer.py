@@ -30,3 +30,46 @@ from TTS.tts.layers.xtts.tokenizer import multilingual_cleaners
 )
 def test_english_times_and_negative_numbers(text: str, expected: str) -> None:
     assert multilingual_cleaners(text, "en") == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # "I" is the capital of dotless "ı", "İ" the capital of "i"
+        ("Işık yandı.", "ışık yandı."),
+        ("Iğdır ve Isparta.", "ığdır ve ısparta."),
+        ("IŞIK YANDI.", "ışık yandı."),
+        ("KIRMIZI IŞIKTA DUR.", "kırmızı ışıkta dur."),
+        ("Dikkat: KIRMIZI ışık.", "dikkat: kırmızı ışık."),
+        ("KIRMIZI IŞIK. Dikkat edin.", "kırmızı ışık. dikkat edin."),
+        ("İstanbul'a geldim.", "istanbul'a geldim."),
+        ("İSTANBUL", "istanbul"),
+        # decomposed "İ" ("I" + combining dot above) is treated like "İ"
+        ("I\u0307stanbul'a geldim.", "istanbul'a geldim."),
+        ("I\u0307STANBUL", "istanbul"),
+        # known costs: acronyms, foreign words and Turkish typed without Turkish letters
+        # ("ACIL" for "ACİL") get "ı" too
+        ("IBAN numaranız hazır.", "ıban numaranız hazır."),
+        ("Instagram hesabınızdan yazın.", "ınstagram hesabınızdan yazın."),
+        ("ACIL durum hattı.", "acıl durum hattı."),
+    ],
+)
+def test_turkish_capital_i(text: str, expected: str) -> None:
+    assert multilingual_cleaners(text, "tr") == expected
+
+
+@pytest.mark.parametrize(
+    "lang",
+    # no "hi": num2words cannot write Hindi numbers and raises on the digits here
+    ["ar", "cs", "de", "en", "es", "fr", "hu", "it", "nl", "pl", "pt", "ru", "zh", "ko"],
+)
+def test_cleaners_do_not_depend_on_case_except_turkish(lang: str) -> None:
+    # Xtts.inference passes text to the tokenizer without lowercasing it first, so the
+    # cleaners must give the same result for any casing (only Turkish needs the case)
+    text = "Dr. Smith paid $20 for the 1ST and 2ND ticket at 8:00 AM. NASA, EU, İSTANBUL."
+    assert multilingual_cleaners(text, lang) == multilingual_cleaners(text.lower(), lang)
+
+
+def test_turkish_cleaner_needs_the_case() -> None:
+    assert multilingual_cleaners("IRMAK", "tr") == "ırmak"
+    assert multilingual_cleaners("IRMAK".lower(), "tr") == "irmak"

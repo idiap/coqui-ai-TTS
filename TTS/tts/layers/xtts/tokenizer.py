@@ -3,6 +3,7 @@ import logging
 import os
 import re
 import textwrap
+import unicodedata
 from functools import cached_property
 from typing import Any
 
@@ -613,9 +614,10 @@ def expand_numbers_multilingual(text, lang="en"):
 def multilingual_cleaners(text, lang):
     text = text.replace('"', "")
     if lang == "tr":
-        text = text.replace("İ", "i")
-        text = text.replace("Ö", "ö")
-        text = text.replace("Ü", "ü")
+        # str.lower() does "I" -> "i", "İ" -> "i" + U+0307, but in Turkish they are capitals
+        # of "ı/i". NFC first, so that a decomposed "İ" ("I" + U+0307) is treated like "İ".
+        text = unicodedata.normalize("NFC", text)
+        text = text.replace("I", "ı").replace("İ", "i")
     text = lowercase(text)
     text = expand_numbers_multilingual(text, lang)
     text = expand_abbreviations_multilingual(text, lang)

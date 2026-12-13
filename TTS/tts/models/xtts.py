@@ -459,7 +459,9 @@ class Xtts(BaseTTS):
         wavs = []
         gpt_latents_list = []
         for sent in text:
-            sent = sent.strip().lower()
+            # no str.lower() here: the tokenizer's cleaners lowercase per language, and
+            # str.lower() maps Turkish "I" to "i" (should be "ı") and "İ" to "i" + U+0307
+            sent = sent.strip()
             text_tokens = torch.IntTensor(self.tokenizer.encode(sent, lang=language)).unsqueeze(0).to(self.device)
 
             assert text_tokens.shape[-1] < self.args.gpt_max_text_tokens, (
@@ -567,7 +569,9 @@ class Xtts(BaseTTS):
             text = [text]
 
         for sent in text:
-            sent = sent.strip().lower()
+            # no str.lower() here: the tokenizer's cleaners lowercase per language, and
+            # str.lower() maps Turkish "I" to "i" (should be "ı") and "İ" to "i" + U+0307
+            sent = sent.strip()
             text_tokens = torch.IntTensor(self.tokenizer.encode(sent, lang=language)).unsqueeze(0).to(self.device)
 
             assert text_tokens.shape[-1] < self.args.gpt_max_text_tokens, (
