@@ -762,16 +762,17 @@ class Vits(BaseTTS):
         """Forward pass for voice conversion
 
         Args:
-            y (Tensor): Source spectrograms. Tensor of shape [B, T, C]
+            y (Tensor): Source spectrograms. Tensor of shape [B, C, T]
             y_lengths (Tensor): Length of each source spectrogram. Tensor of shape [B]
-            speaker_cond_src (Tensor): Source speaker ID. Tensor of shape [B,]
-            speaker_cond_tgt (Tensor): Target speaker ID. Tensor of shape [B,]
+            speaker_cond_src (int | Tensor): Source speaker ID(s) as an int or tensor of shape [B] for
+                speaker embedding models, or d-vectors of shape [B, D] for d-vector models.
+            speaker_cond_tgt (int | Tensor): Target speaker ID(s) or d-vectors, same format as ``speaker_cond_src``.
         """
         assert self.num_speakers > 0, "num_speakers have to be larger than 0."
         # speaker embedding
         if self.args.use_speaker_embedding and not self.args.use_d_vector_file:
-            g_src = self.emb_g(torch.from_numpy(np.array(speaker_cond_src)).unsqueeze(0)).unsqueeze(-1)
-            g_tgt = self.emb_g(torch.from_numpy(np.array(speaker_cond_tgt)).unsqueeze(0)).unsqueeze(-1)
+            g_src = self.emb_g(torch.atleast_1d(torch.as_tensor(speaker_cond_src, device=self.device))).unsqueeze(-1)
+            g_tgt = self.emb_g(torch.atleast_1d(torch.as_tensor(speaker_cond_tgt, device=self.device))).unsqueeze(-1)
         elif not self.args.use_speaker_embedding and self.args.use_d_vector_file:
             g_src = F.normalize(speaker_cond_src).unsqueeze(-1)
             g_tgt = F.normalize(speaker_cond_tgt).unsqueeze(-1)
