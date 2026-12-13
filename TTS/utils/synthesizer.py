@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-import pysbd
+from yasbd.utils.pysbd_adapter import Segmenter
 import torch
 from torch import nn
 
@@ -59,7 +59,7 @@ class Synthesizer(nn.Module):
 
         It takes a TTS and a vocoder model and synthesizes speech from the provided text.
 
-        The text is divided into a list of sentences using `pysbd` and synthesizes
+        The text is divided into a list of sentences using a sentence segmenter and synthesizes
         speech on each sentence separately.
 
         If you have certain special characters in your text, you need to handle
@@ -127,12 +127,7 @@ class Synthesizer(nn.Module):
             self.segmenter = {}
             for language in self.tts_model.language_manager.language_names:
                 seg_language = normalize_language(language)
-                if seg_language not in pysbd.languages.LANGUAGE_CODES:
-                    logger.info(
-                        "Language `%s` not supported by pySBD, using English for sentence splitting.", seg_language
-                    )
-                    seg_language = "en"
-                self.segmenter[language] = pysbd.Segmenter(language=seg_language, clean=True)
+                self.segmenter[language] = Segmenter(language=seg_language, clean=True)
             logger.info("Segmenters initialized for: %s", self.segmenter.keys())
 
     def _load_vc(self, vc_checkpoint: str, vc_config_path: str, *, use_cuda: bool) -> None:
