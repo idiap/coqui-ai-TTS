@@ -26,7 +26,9 @@ _comma_number_re = re.compile(r"([0-9][0-9\,]+[0-9])")
 _decimal_number_re = re.compile(r"([0-9]+\.[0-9]+)")
 _currency_re = re.compile(r"(£|\$|€|¥)([0-9\,\.]*[0-9]+)")
 _ordinal_re = re.compile(r"[0-9]+(st|nd|rd|th)")
-_number_re = re.compile(r"-?[0-9]+")
+# A leading "-" is a minus sign only when it does not follow a word character,
+# so "COVID-19" and "pages 10-20" keep the hyphen as a separator
+_number_re = re.compile(r"(?:(?<!\w)-)?[0-9]+")
 
 
 def _remove_commas(m: re.Match) -> str:
