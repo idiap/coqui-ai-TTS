@@ -57,6 +57,14 @@ def test_expand_numbers() -> None:
     assert phoneme_cleaners("1" + "0" * 36) == "one" + " zero" * 36
 
 
+def test_hyphen_is_not_minus() -> None:
+    assert english_cleaners("COVID-19 cases") == "covid nineteen cases"
+    assert english_cleaners("Pages 10-20") == "pages ten twenty"
+    assert english_cleaners("F-16 jets") == "f sixteen jets"
+    assert english_cleaners("It was -5 outside") == "it was minus five outside"
+    assert english_cleaners("(-5)") == "minus five"
+
+
 def test_multilingual_phoneme_cleaners() -> None:
     assert multilingual_phoneme_cleaners("(Hello)") == "Hello"
     assert multilingual_phoneme_cleaners("1:") == "1,"
