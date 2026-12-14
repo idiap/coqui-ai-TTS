@@ -188,7 +188,29 @@ def test_basic_turkish_cleaners() -> None:
     assert basic_turkish_cleaners("I\u0307stanbul") == "istanbul"
 
 
-def test_italian_feminine_titles() -> None:
-    assert italian_cleaners("La Sig.ra Rossi") == "la signora rossi"
-    assert italian_cleaners("La Dott.ssa Bianchi") == "la dottoressa bianchi"
-    assert italian_cleaners("La Prof.ssa Verdi") == "la professoressa verdi"
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        # Feminine titles must not be swallowed by the shorter masculine prefix
+        ("La Sig.ra Rossi", "la signora rossi"),
+        ("La Sig.na Rossi", "la signorina rossi"),
+        ("La Dott.ssa Bianchi", "la dottoressa bianchi"),
+        ("La Dott. ssa Bianchi", "la dottoressa bianchi"),
+        ("La dott.ssa, Bianchi", "la dottoressa, bianchi"),
+        ("La Prof.ssa Verdi", "la professoressa verdi"),
+        # The abbreviation's period is consumed, not left behind as a sentence break
+        ("Il Sig. Rossi", "il signor rossi"),
+        ("I Sigg. Rossi", "i signori rossi"),
+        ("Il Dott. Rossi", "il dottore rossi"),
+        ("Il Prof. Verdi", "il professore verdi"),
+        ("Spett.le Ditta", "spettabile ditta"),
+        ("Vedi fig. 3", "vedi figura 3"),
+        # Multi-token abbreviations take precedence over their prefixes
+        ("Il dott. comm. Neri", "il dottore commercialista neri"),
+        ("Frutta, p. es. mele", "frutta, per esempio mele"),
+        ("Frutta, ad es. mele", "frutta, ad esempio mele"),
+        ("Frutta, es. mele", "frutta, per esempio mele"),
+    ],
+)
+def test_italian_abbreviations(text: str, expected: str) -> None:
+    assert italian_cleaners(text) == expected
