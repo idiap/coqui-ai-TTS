@@ -148,9 +148,9 @@ class UnivnetConfig(BaseGANVocoderConfig):
     # optimizer parameters
     lr_gen: float = 1e-4  # Initial learning rate.
     lr_disc: float = 1e-4  # Initial learning rate.
-    lr_scheduler_gen: str = None  # one of the schedulers from https:#pytorch.org/docs/stable/optim.html
+    lr_scheduler_gen: str | None = None  # one of the schedulers from https:#pytorch.org/docs/stable/optim.html
     # lr_scheduler_gen_params: dict = field(default_factory=lambda: {"gamma": 0.999, "last_epoch": -1})
-    lr_scheduler_disc: str = None  # one of the schedulers from https:#pytorch.org/docs/stable/optim.html
+    lr_scheduler_disc: str | None = None  # one of the schedulers from https:#pytorch.org/docs/stable/optim.html
     # lr_scheduler_disc_params: dict = field(default_factory=lambda: {"gamma": 0.999, "last_epoch": -1})
     optimizer_params: dict = field(default_factory=lambda: {"betas": [0.5, 0.9], "weight_decay": 0.0})
     steps_to_start_discriminator: int = 200000

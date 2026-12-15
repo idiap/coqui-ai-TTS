@@ -16,9 +16,6 @@ import sys
 
 sys.path.insert(0, os.path.abspath("../.."))
 
-# mock deps with system level requirements.
-autodoc_mock_imports = ["soundfile"]
-
 # -- Project information -----------------------------------------------------
 project = "coqui-tts"
 copyright = "2021 Coqui GmbH, 2020 TTS authors"
@@ -39,11 +36,7 @@ master_doc = "index"
 # ones.
 extensions = [
     "sphinx.ext.autodoc",
-    "sphinx.ext.autosummary",
-    "sphinx.ext.doctest",
     "sphinx.ext.intersphinx",
-    "sphinx.ext.todo",
-    "sphinx.ext.coverage",
     "sphinx.ext.napoleon",
     "sphinx.ext.viewcode",
     "sphinx.ext.autosectionlabel",
@@ -55,13 +48,10 @@ extensions = [
 
 suppress_warnings = ["autosectionlabel.*"]
 
-# Add any paths that contain templates here, relative to this directory.
-templates_path = ["_templates"]
-
 # List of patterns, relative to source directory, that match files and
 # directories to ignore when looking for source files.
 # This pattern also affects html_static_path and html_extra_path.
-exclude_patterns = ["_build", "Thumbs.db", ".DS_Store", "TODO/*"]
+exclude_patterns = ["_build", "Thumbs.db", ".DS_Store"]
 
 source_suffix = [".rst", ".md"]
 
@@ -71,10 +61,6 @@ myst_enable_extensions = [
 ]
 
 myst_heading_anchors = 4
-
-# 'sphinxcontrib.katex',
-# 'sphinx.ext.autosectionlabel',
-
 
 # autosectionlabel throws warnings if section names are duplicated.
 # The following tells autosectionlabel to not throw a warning for
@@ -93,6 +79,12 @@ autodoc_docstring_signature = True
 
 napoleon_custom_sections = [("Shapes", "shape")]
 
+intersphinx_mapping = {
+    "python": ("https://docs.python.org/3", None),
+    "numpy": ("https://numpy.org/doc/stable/", None),
+    "torch": ("https://docs.pytorch.org/docs/stable/", None),
+}
+
 
 # -- Options for HTML output -------------------------------------------------
 
@@ -100,7 +92,6 @@ napoleon_custom_sections = [("Shapes", "shape")]
 # a list of builtin themes.
 #
 html_theme = "furo"
-html_tite = "TTS"
 html_theme_options = {
     "light_logo": "logo.png",
     "dark_logo": "logo.png",

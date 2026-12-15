@@ -1,5 +1,6 @@
-from dataclasses import asdict, dataclass
-from typing import Literal
+import math
+from dataclasses import asdict, dataclass, field
+from typing import Any, Literal
 
 from coqpit import Coqpit, check_argument
 from trainer import TrainerConfig
@@ -117,8 +118,8 @@ class BaseAudioConfig(Coqpit):
     fft_size: int = 1024
     win_length: int = 1024
     hop_length: int = 256
-    frame_shift_ms: int = None
-    frame_length_ms: int = None
+    frame_shift_ms: int | None = None
+    frame_length_ms: int | None = None
     stft_pad_mode: str = "reflect"
     # audio processing parameters
     sample_rate: int = 22050
@@ -132,14 +133,14 @@ class BaseAudioConfig(Coqpit):
     trim_db: int = 45
     # rms volume normalization
     do_rms_norm: bool = False
-    db_level: float = None
+    db_level: float | None = None
     # griffin-lim params
     power: float = 1.5
     griffin_lim_iters: int = 60
     # mel-spec params
     num_mels: int = 80
     mel_fmin: float = 0.0
-    mel_fmax: float = None
+    mel_fmax: float | None = None
     spec_gain: int = 20
     do_amp_to_db_linear: bool = True
     do_amp_to_db_mel: bool = True
@@ -246,6 +247,14 @@ class BaseDatasetConfig(Coqpit):
         check_argument("meta_file_attn_mask", c, restricted=False)
 
 
+def length_limits_inf_to_none(data: dict[str, Any]) -> dict[str, Any]:
+    """Replace infinite `max_audio_len`/`max_text_len` with `None`.
+
+    Configs saved by older versions used `float("inf")` to mean no limit.
+    """
+    return {k: None if k in ("max_audio_len", "max_text_len") and v == math.inf else v for k, v in data.items()}
+
+
 @dataclass
 class BaseTrainingConfig(TrainerConfig):
     """Base config to define the basic 🐸TTS training parameters that are shared
@@ -262,7 +271,8 @@ class BaseTrainingConfig(TrainerConfig):
             Number of workers for evaluation time dataloader.
     """
 
-    model: str = None
+    # Required, but keyword-only because it follows fields with defaults.
+    model: str = field(kw_only=True)
     # dataloading
     num_loader_workers: int = 0
     num_eval_loader_workers: int = 0

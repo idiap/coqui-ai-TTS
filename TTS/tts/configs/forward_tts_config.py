@@ -72,14 +72,14 @@ class ForwardTTSArgs(ModelArgs):
             Length scale that multiplies the predicted durations. Larger values result slower speech. Defaults to 1.0.
 
         encoder_type (str):
-            Type of the encoder module. One of the encoders available in :class:`TTS.tts.layers.feed_forward.encoder`.
+            Type of the encoder module. One of the encoders available in ``TTS.tts.layers.feed_forward.encoder``.
             Defaults to `fftransformer` as in the paper.
 
         encoder_params (dict):
             Parameters of the encoder module. Defaults to ```{"hidden_channels_ffn": 1024, "num_heads": 1, "num_layers": 6, "dropout_p": 0.1}```
 
         decoder_type (str):
-            Type of the decoder module. One of the decoders available in :class:`TTS.tts.layers.feed_forward.decoder`.
+            Type of the decoder module. One of the decoders available in ``TTS.tts.layers.feed_forward.decoder``.
             Defaults to `fftransformer` as in the paper.
 
         decoder_params (str):
@@ -106,7 +106,7 @@ class ForwardTTSArgs(ModelArgs):
 
     """
 
-    num_chars: int = None
+    num_chars: int | None = None
     out_channels: int = 80
     hidden_channels: int = 384
     use_aligner: bool = True
@@ -143,7 +143,7 @@ class ForwardTTSArgs(ModelArgs):
     detach_duration_predictor: bool = False
     max_duration: int = 75
     use_speaker_embedding: bool = False
-    speakers_file: str = None
+    speakers_file: str | None = None
     use_d_vector_file: bool = False
-    d_vector_dim: int = None
-    d_vector_file: str = None
+    d_vector_dim: int | None = None
+    d_vector_file: str | None = None

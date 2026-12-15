@@ -1,5 +1,6 @@
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
+from typing import Any, Self
 
 from coqpit import Coqpit, check_argument
 
@@ -8,7 +9,7 @@ from TTS.config import (
     BaseDatasetConfig,
     BaseTrainingConfig,
 )
-from TTS.config.shared_configs import ModelArgs
+from TTS.config.shared_configs import ModelArgs, length_limits_inf_to_none
 
 
 @dataclass
@@ -32,8 +33,8 @@ class GSTConfig(Coqpit):
             Number of style token vectors. Defaults to 10.
     """
 
-    gst_style_input_wav: str = None
-    gst_style_input_weights: dict = None
+    gst_style_input_wav: str | None = None
+    gst_style_input_weights: dict | None = None
     gst_embedding_dim: int = 256
     gst_use_speaker_embedding: bool = False
     gst_num_heads: int = 4
@@ -210,16 +211,16 @@ class BaseTTSConfig(BaseTrainingConfig):
         min_text_len (int):
             Minimum length of input text to be used. All shorter samples will be ignored. Defaults to 0.
 
-        max_text_len (int):
-            Maximum length of input text to be used. All longer samples will be ignored. Defaults to float("inf").
+        max_text_len (int, optional):
+            Maximum length of input text to be used. All longer samples will be ignored. Defaults to None (no limit).
 
         min_audio_len (int):
             Minimum length of input audio to be used. All shorter samples will be ignored. Defaults to 0.
 
-        max_audio_len (int):
+        max_audio_len (int, optional):
             Maximum length of input audio to be used. All longer samples will be ignored. The maximum length in the
             dataset defines the VRAM used in the training. Hence, pay attention to this value if you encounter an
-            OOM error in training. Defaults to float("inf").
+            OOM error in training. Defaults to None (no limit).
 
         compute_f0 (int):
             (Not in use yet).
@@ -315,7 +316,7 @@ class BaseTTSConfig(BaseTrainingConfig):
     text_cleaner: str | None = None
     enable_eos_bos_chars: bool = False
     test_sentences_file: str = ""
-    phoneme_cache_path: str = None
+    phoneme_cache_path: str | None = None
     # vocabulary parameters
     characters: CharactersConfig | None = None
     add_blank: bool = False
@@ -324,9 +325,9 @@ class BaseTTSConfig(BaseTrainingConfig):
     loss_masking: bool = None
     # dataloading
     min_audio_len: int = 1
-    max_audio_len: int = float("inf")
+    max_audio_len: int | None = None
     min_text_len: int = 1
-    max_text_len: int = float("inf")
+    max_text_len: int | None = None
     compute_f0: bool = False
     compute_energy: bool = False
     compute_linear_spec: bool = False
@@ -341,12 +342,12 @@ class BaseTTSConfig(BaseTrainingConfig):
     optimizer: str = "radam"
     optimizer_params: dict = None
     # scheduler
-    lr_scheduler: str = None
+    lr_scheduler: str | None = None
     lr_scheduler_params: dict = field(default_factory=dict)
     # testing
     test_sentences: list[str] | list[list[str]] = field(default_factory=list)
     # evaluation
-    eval_split_max_size: int = None
+    eval_split_max_size: int | None = None
     eval_split_size: float = 0.01
     # weighted samplers
     use_speaker_weighted_sampler: bool = False
@@ -355,6 +356,9 @@ class BaseTTSConfig(BaseTrainingConfig):
     language_weighted_sampler_alpha: float = 1.0
     use_length_weighted_sampler: bool = False
     length_weighted_sampler_alpha: float = 1.0
+
+    def deserialize(self, data: dict[str, Any]) -> Self:
+        return super().deserialize(length_limits_inf_to_none(data))
 
     @property
     def supports_cloning(self) -> bool:

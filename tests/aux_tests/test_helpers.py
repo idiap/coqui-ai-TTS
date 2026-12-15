@@ -70,6 +70,11 @@ def test_rand_segments():
     assert all(seg_idxs >= 0), seg_idxs
     assert all(x_lens_back == x_lens)
 
+    # without lengths, the full length of each sample is used
+    segments, seg_idxs = rand_segments(x, segment_size=3)
+    assert segments.shape == (2, 3, 3)
+    assert all((seg_idxs >= 0) & (seg_idxs <= 1)), seg_idxs
+
 
 def test_generate_path():
     durations = T.randint(1, 4, (10, 21))

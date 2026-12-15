@@ -80,7 +80,7 @@ more recent models available in Coqui.
 
 0. Check your dataset with notebooks in [dataset_analysis](https://github.com/idiap/coqui-ai-TTS/tree/main/notebooks/dataset_analysis) folder. Use [this notebook](https://github.com/idiap/coqui-ai-TTS/blob/main/notebooks/dataset_analysis/CheckSpectrograms.ipynb) to find the right audio processing parameters. A better set of parameters results in a better audio synthesis.
 
-1. Write your own dataset `formatter` in `datasets/formatters.py` or [format](datasets/formatting_your_dataset) your dataset as one of the supported datasets, like LJSpeech.
+1. Write your own dataset `formatter` (see [here](datasets/formatting_your_dataset.md#loading-your-dataset)) or [format](datasets/formatting_your_dataset.md) your dataset as one of the supported datasets, like LJSpeech.
     A `formatter` parses the metadata file and converts a list of training samples.
 
 2. If you have a dataset with a different alphabet than English, you need to set your own character list in the ```config.json```.
@@ -89,7 +89,7 @@ more recent models available in Coqui.
     or [Gruut](https://github.com/rhasspy/gruut#supported-languages), you don't need to set your character list.
     - You can use `TTS/bin/find_unique_chars.py` to get characters used in your dataset.
 
-3. Write your own text cleaner in ```utils.text.cleaners```. It is not always necessary, except when you have a different alphabet or language-specific requirements.
+3. Write your own text cleaner in `TTS/tts/utils/text/cleaners.py`. It is not always necessary, except when you have a different alphabet or language-specific requirements.
     - A `cleaner` performs number and abbreviation expansion and text normalization. Basically, it converts the written text to its spoken format.
     - If you go lazy, you can try using ```basic_cleaners```.
 
@@ -121,15 +121,15 @@ more recent models available in Coqui.
     }
     ```
 
-6. Train your model.
-    - SingleGPU training: ```CUDA_VISIBLE_DEVICES="0" python train_tts.py --config_path config.json```
+5. Train your model.
+    - SingleGPU training: ```CUDA_VISIBLE_DEVICES="0" python TTS/bin/train_tts.py --config_path config.json```
     - MultiGPU training: ```python3 -m trainer.distribute --gpus "0,1" --script TTS/bin/train_tts.py --config_path config.json```
 
 **Note:** You can also train your model using pure 🐍 python. Check the
 [tutorial](tutorial_for_nervous_beginners.md).
 
 ### How can I train in a different language?
-Check steps 2, 3, 4, 5 above.
+Check steps 2, 3 and 4 above.
 
 ### How can I train multi-GPUs?
 Check step 5 above.

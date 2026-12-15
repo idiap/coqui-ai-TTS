@@ -1,10 +1,6 @@
-import logging
-from time import perf_counter as timer
-
 import numpy as np
 import torch
 from torch import nn
-from trainer.io import load_fsspec
 
 from TTS.vc.layers.freevc.speaker_encoder import audio
 from TTS.vc.layers.freevc.speaker_encoder.hparams import (
@@ -17,36 +13,23 @@ from TTS.vc.layers.freevc.speaker_encoder.hparams import (
     sampling_rate,
 )
 
-logger = logging.getLogger(__name__)
-
 
 class SpeakerEncoder(nn.Module):
-    def __init__(self, weights_fpath):
-        """FreeVC speaker encoder."""
-        super().__init__()
+    def __init__(self) -> None:
+        """Pretrained speaker encoder used by FreeVC.
 
-        # Define the network
+        The weights are included in FreeVC checkpoints.
+        """
+        super().__init__()
         self.lstm = nn.LSTM(mel_n_channels, model_hidden_size, model_num_layers, batch_first=True)
         self.linear = nn.Linear(model_hidden_size, model_embedding_size)
         self.relu = nn.ReLU()
-
-        # Load the pretrained model'speaker weights
-        # weights_fpath = Path(__file__).resolve().parent.joinpath("pretrained.pt")
-        # if not weights_fpath.exists():
-        #     raise Exception("Couldn't find the voice encoder pretrained model at %s." %
-        #                     weights_fpath)
-
-        start = timer()
-        checkpoint = load_fsspec(weights_fpath, map_location="cpu")
-
-        self.load_state_dict(checkpoint["model_state"], strict=False)
-        logger.info("Loaded the voice encoder model in %.2f seconds.", timer() - start)
 
     @property
     def device(self):
         return next(self.parameters()).device
 
-    def forward(self, mels: torch.FloatTensor):
+    def forward(self, mels: torch.Tensor):
         """
         Computes the embeddings of a batch of utterance spectrograms.
         :param mels: a batch of mel spectrograms of same duration as a float32 tensor of shape

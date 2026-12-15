@@ -28,14 +28,9 @@ class XttsArgs(ModelArgs):
 
     Args:
         gpt_batch_size (int): The size of the auto-regressive batch.
-        enable_redaction (bool, optional): Whether to enable redaction. Defaults to True.
         kv_cache (bool, optional): Whether to use the kv_cache. Defaults to True.
         gpt_checkpoint (str, optional): The checkpoint for the autoregressive model. Defaults to None.
-        clvp_checkpoint (str, optional): The checkpoint for the ConditionalLatentVariablePerseq model. Defaults to None.
-        decoder_checkpoint (str, optional): The checkpoint for the DiffTTS model. Defaults to None.
         num_chars (int, optional): The maximum number of characters to generate. Defaults to 255.
-
-        For GPT model:
         gpt_max_audio_tokens (int, optional): The maximum mel tokens for the autoregressive model. Defaults to 604.
         gpt_max_text_tokens (int, optional): The maximum text tokens for the autoregressive model. Defaults to 402.
         gpt_max_prompt_tokens (int, optional): The maximum prompt tokens or the autoregressive model. Defaults to 70.
@@ -52,11 +47,8 @@ class XttsArgs(ModelArgs):
     """
 
     gpt_batch_size: int = 1
-    enable_redaction: bool = False
     kv_cache: bool = True
-    gpt_checkpoint: str = None
-    clvp_checkpoint: str = None
-    decoder_checkpoint: str = None
+    gpt_checkpoint: str | None = None
     num_chars: int = 255
 
     # XTTS GPT Encoder params
@@ -67,9 +59,9 @@ class XttsArgs(ModelArgs):
     gpt_layers: int = 30
     gpt_n_model_channels: int = 1024
     gpt_n_heads: int = 16
-    gpt_number_text_tokens: int = None
-    gpt_start_text_token: int = None
-    gpt_stop_text_token: int = None
+    gpt_number_text_tokens: int | None = None
+    gpt_start_text_token: int | None = None
+    gpt_stop_text_token: int | None = None
     gpt_num_audio_tokens: int = 8194
     gpt_start_audio_token: int = 8192
     gpt_stop_audio_token: int = 8193

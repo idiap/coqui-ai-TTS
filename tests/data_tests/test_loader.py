@@ -18,7 +18,9 @@ from TTS.tts.utils.text.tokenizer import TTSTokenizer
 from TTS.utils.audio import AudioProcessor
 
 # create a dummy config for testing data loaders.
-c = BaseTTSConfig(text_cleaner="english_cleaners", num_loader_workers=0, batch_size=2, use_noise_augment=False)
+c = BaseTTSConfig(
+    model="test", text_cleaner="english_cleaners", num_loader_workers=0, batch_size=2, use_noise_augment=False
+)
 c.r = 5
 c.data_path = os.path.join(get_tests_data_path(), "ljspeech/")
 
@@ -68,7 +70,7 @@ def _create_dataloader(
     batch_size, r, bgs, dataset_config: BaseDatasetConfig, start_by_longest=False, preprocess_samples=False
 ):
     # load dataset
-    config = BaseTTSConfig(datasets=[dataset_config])
+    config = BaseTTSConfig(model="test", datasets=[dataset_config])
     meta_data_train, meta_data_eval = load_tts_samples(config, eval_split=True, eval_split_size=0.2)
     items = meta_data_train + meta_data_eval
     tokenizer, _ = TTSTokenizer.init_from_config(c)
@@ -296,7 +298,7 @@ def test_custom_formatted_dataset_with_loader():
         meta_file_train="metadata.csv",
         path=c.data_path,
     )
-    config = BaseTTSConfig(datasets=[dataset1, dataset2])
+    config = BaseTTSConfig(model="test", datasets=[dataset1, dataset2])
     train_samples, eval_samples = load_tts_samples(config, eval_split=True, eval_split_size=0.2)
     assert len(train_samples) == 14
     assert len(eval_samples) == 2

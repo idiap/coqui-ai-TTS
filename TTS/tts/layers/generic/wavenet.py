@@ -1,9 +1,13 @@
+from typing import Any
+
 import torch
 from torch import nn
 from torch.nn.utils import parametrize
 
 
-def fused_add_tanh_sigmoid_multiply(input_a, input_b, n_channels):
+def fused_add_tanh_sigmoid_multiply(
+    input_a: torch.Tensor, input_b: torch.Tensor, n_channels: torch.Tensor
+) -> torch.Tensor:
     n_channels_int = n_channels[0]
     in_act = input_a + input_b
     t_act = torch.tanh(in_act[:, :n_channels_int, :])
@@ -35,15 +39,15 @@ class WN(torch.nn.Module):
 
     def __init__(
         self,
-        in_channels,
-        hidden_channels,
-        kernel_size,
-        dilation_rate,
-        num_layers,
-        c_in_channels=0,
-        dropout_p=0,
-        weight_norm=True,
-    ):
+        in_channels: int,
+        hidden_channels: int,
+        kernel_size: int,
+        dilation_rate: int,
+        num_layers: int,
+        c_in_channels: int = 0,
+        dropout_p: float = 0,
+        weight_norm: bool = True,
+    ) -> None:
         super().__init__()
         assert kernel_size % 2 == 1
         assert hidden_channels % 2 == 0
@@ -90,10 +94,12 @@ class WN(torch.nn.Module):
         if not weight_norm:
             self.remove_weight_norm()
 
-    def forward(self, x, x_mask=None, g=None, **kwargs):
+    def forward(
+        self, x: torch.Tensor, x_mask: torch.Tensor | None = None, g: torch.Tensor | None = None, **kwargs: Any
+    ) -> torch.Tensor:
         output = torch.zeros_like(x)
         n_channels_tensor = torch.IntTensor([self.hidden_channels])
-        x_mask = 1.0 if x_mask is None else x_mask
+        mask = 1.0 if x_mask is None else x_mask
         if g is not None:
             g = self.cond_layer(g)
         for i in range(self.num_layers):
@@ -107,13 +113,13 @@ class WN(torch.nn.Module):
             acts = fused_add_tanh_sigmoid_multiply(x_in, g_l, n_channels_tensor)
             res_skip_acts = self.res_skip_layers[i](acts)
             if i < self.num_layers - 1:
-                x = (x + res_skip_acts[:, : self.hidden_channels, :]) * x_mask
+                x = (x + res_skip_acts[:, : self.hidden_channels, :]) * mask
                 output = output + res_skip_acts[:, self.hidden_channels :, :]
             else:
                 output = output + res_skip_acts
-        return output * x_mask
+        return output * mask
 
-    def remove_weight_norm(self):
+    def remove_weight_norm(self) -> None:
         if self.c_in_channels != 0:
             parametrize.remove_parametrizations(self.cond_layer, "weight")
         for l in self.in_layers:
@@ -143,16 +149,16 @@ class WNBlocks(nn.Module):
 
     def __init__(
         self,
-        in_channels,
-        hidden_channels,
-        kernel_size,
-        dilation_rate,
-        num_blocks,
-        num_layers,
-        c_in_channels=0,
-        dropout_p=0,
-        weight_norm=True,
-    ):
+        in_channels: int,
+        hidden_channels: int,
+        kernel_size: int,
+        dilation_rate: int,
+        num_blocks: int,
+        num_layers: int,
+        c_in_channels: int = 0,
+        dropout_p: float = 0,
+        weight_norm: bool = True,
+    ) -> None:
         super().__init__()
         self.wn_blocks = nn.ModuleList()
         for idx in range(num_blocks):
@@ -168,7 +174,9 @@ class WNBlocks(nn.Module):
             )
             self.wn_blocks.append(layer)
 
-    def forward(self, x, x_mask=None, g=None):
+    def forward(
+        self, x: torch.Tensor, x_mask: torch.Tensor | None = None, g: torch.Tensor | None = None
+    ) -> torch.Tensor:
         o = x
         for layer in self.wn_blocks:
             o = layer(o, x_mask, g)

@@ -1,8 +1,11 @@
+from pathlib import Path
 from unittest.mock import Mock
 
 import pytest
+import torch
+from torch import nn
 
-from TTS.api import TTS
+from TTS.api import _DEFAULT_VC_MODEL, TTS
 
 
 def test_vocoder_model_name_rejected():
@@ -34,3 +37,65 @@ def test_voice_conversion_to_file_forwards_source_speaker():
     )
     synthesizer.save_wav.assert_called_once_with(wav=[0.0], path="converted.wav", pipe_out=None)
     assert path == "converted.wav"
+
+
+def test_new_models_follow_current_device():
+    """Models loaded later (e.g. by tts_with_vc) are moved to the device of already loaded ones."""
+    tts = TTS()
+    assert tts._target_device() is None
+    tts.synthesizer = nn.Linear(1, 1).to("meta")
+    assert tts._target_device() == torch.device("meta")
+
+
+def test_gpu_argument_deprecated():
+    with pytest.warns(DeprecationWarning, match="`gpu` is deprecated"):
+        TTS(gpu=True)
+
+
+@pytest.fixture
+def mock_loading(monkeypatch):
+    """Replace downloading and model construction, returning the mocked `Synthesizer` class."""
+    synthesizer_cls = Mock(side_effect=lambda **_: Mock())
+    monkeypatch.setattr("TTS.api.Synthesizer", synthesizer_cls)
+    monkeypatch.setattr(
+        TTS, "download_model_by_name", Mock(return_value=(Path("model.pth"), Path("config.json"), None, None))
+    )
+    return synthesizer_cls
+
+
+def test_load_model_by_name_tts(mock_loading):
+    tts = TTS()
+    model = tts.load_model_by_name("tts_models/en/ljspeech/vits")
+    assert tts.synthesizer is model
+    assert tts.voice_converter is None
+    assert tts.model_name == "tts_models/en/ljspeech/vits"
+    assert mock_loading.call_args.kwargs["tts_checkpoint"] == Path("model.pth")
+
+
+def test_load_model_by_name_vc(mock_loading):
+    tts = TTS()
+    tts.model_name = "tts_models/en/ljspeech/vits"
+    model = tts.load_model_by_name("voice_conversion_models/multilingual/vctk/freevc24")
+    assert tts.voice_converter is model
+    assert tts.synthesizer is None
+    assert tts.model_name == "tts_models/en/ljspeech/vits"
+    assert mock_loading.call_args.kwargs["vc_checkpoint"] == Path("model.pth")
+
+
+def test_default_voice_converter_loaded_once(mock_loading):
+    tts = TTS()
+    voice_converter = tts._get_voice_converter()
+    assert tts.voice_converter is voice_converter
+    assert tts._get_voice_converter() is voice_converter
+    mock_loading.assert_called_once()
+    tts.download_model_by_name.assert_called_once_with(_DEFAULT_VC_MODEL, None)
+
+
+def test_local_vocoder_takes_precedence(monkeypatch):
+    tts = TTS(vocoder_path="vocoder.pth", vocoder_config_path="vocoder.json")
+    model_item = {"model_type": "tts_models", "default_vocoder": "vocoder_models/en/ljspeech/hifigan_v2"}
+    download = Mock(return_value=(Path("model.pth"), Path("config.json"), model_item))
+    monkeypatch.setattr(tts.manager, "download_model", download)
+    paths = tts.download_model_by_name("tts_models/en/ljspeech/tacotron2-DDC")
+    assert paths == (Path("model.pth"), Path("config.json"), Path("vocoder.pth"), Path("vocoder.json"))
+    download.assert_called_once()

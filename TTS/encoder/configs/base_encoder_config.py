@@ -9,7 +9,6 @@ from TTS.config.shared_configs import BaseAudioConfig, BaseDatasetConfig, BaseTr
 class BaseEncoderConfig(BaseTrainingConfig):
     """Defines parameters for a Generic Encoder model."""
 
-    model: str = None
     audio: BaseAudioConfig = field(default_factory=BaseAudioConfig)
     datasets: list[BaseDatasetConfig] = field(default_factory=lambda: [BaseDatasetConfig()])
     # model params
@@ -46,8 +45,8 @@ class BaseEncoderConfig(BaseTrainingConfig):
     # data loader
     num_classes_in_batch: int = MISSING
     num_utter_per_class: int = MISSING
-    eval_num_classes_in_batch: int = None
-    eval_num_utter_per_class: int = None
+    eval_num_classes_in_batch: int | None = None
+    eval_num_utter_per_class: int | None = None
 
     num_loader_workers: int = MISSING
     voice_len: float = 1.6

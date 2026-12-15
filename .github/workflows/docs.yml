@@ -1,0 +1,40 @@
+name: docs
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/workflows/docs.yml'
+      - 'CONTRIBUTING.md'
+      - 'README.md'
+      - 'TTS/**'
+      - 'docs/**'
+      - 'pyproject.toml'
+      - 'recipes/**'
+      - 'uv.lock'
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '.github/workflows/docs.yml'
+      - 'CONTRIBUTING.md'
+      - 'README.md'
+      - 'TTS/**'
+      - 'docs/**'
+      - 'pyproject.toml'
+      - 'recipes/**'
+      - 'uv.lock'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12"]  # Same as on Read the Docs
+    steps:
+      - uses: actions/checkout@v7
+      - name: Setup uv
+        uses: ./.github/actions/setup-uv
+      - name: Build docs
+        # -W turns warnings into errors, --keep-going reports all of them at once
+        run: make docs SPHINXOPTS="-T --keep-going -W"

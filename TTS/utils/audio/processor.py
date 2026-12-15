@@ -428,6 +428,9 @@ class AudioProcessor:
         if self.do_sound_norm:
             x = self.sound_norm(x)
         if self.do_rms_norm:
+            if self.db_level is None:
+                msg = "`db_level` cannot be None with `do_rms_norm=True`"
+                raise ValueError(msg)
             x = rms_volume_norm(x=x, db_level=self.db_level)
         return x
 
@@ -443,7 +446,7 @@ class AudioProcessor:
         save_wav(
             wav=wav,
             path=path,
-            sample_rate=sr if sr else self.sample_rate,
+            sample_rate=sr or self.sample_rate,
             pipe_out=pipe_out,
             do_rms_norm=self.do_rms_norm,
             db_level=self.db_level,

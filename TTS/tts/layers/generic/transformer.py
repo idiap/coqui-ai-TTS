@@ -4,7 +4,14 @@ from torch import nn
 
 
 class FFTransformer(nn.Module):
-    def __init__(self, in_out_channels, num_heads, hidden_channels_ffn=1024, kernel_size_fft=3, dropout_p=0.1):
+    def __init__(
+        self,
+        in_out_channels: int,
+        num_heads: int,
+        hidden_channels_ffn: int = 1024,
+        kernel_size_fft: int = 3,
+        dropout_p: float = 0.1,
+    ) -> None:
         super().__init__()
         self.self_attn = nn.MultiheadAttention(in_out_channels, num_heads, dropout=dropout_p)
 
@@ -18,7 +25,12 @@ class FFTransformer(nn.Module):
         self.dropout1 = nn.Dropout(dropout_p)
         self.dropout2 = nn.Dropout(dropout_p)
 
-    def forward(self, src, src_mask=None, src_key_padding_mask=None):
+    def forward(
+        self,
+        src: torch.Tensor,
+        src_mask: torch.Tensor | None = None,
+        src_key_padding_mask: torch.Tensor | None = None,
+    ) -> tuple[torch.Tensor, torch.Tensor | None]:
         """😦 ugly looking with all the transposing"""
         src = src.permute(2, 0, 1)
         src2, enc_align = self.self_attn(src, src, src, attn_mask=src_mask, key_padding_mask=src_key_padding_mask)
@@ -36,7 +48,9 @@ class FFTransformer(nn.Module):
 
 
 class FFTransformerBlock(nn.Module):
-    def __init__(self, in_out_channels, num_heads, hidden_channels_ffn, num_layers, dropout_p):
+    def __init__(
+        self, in_out_channels: int, num_heads: int, hidden_channels_ffn: int, num_layers: int, dropout_p: float
+    ) -> None:
         super().__init__()
         self.fft_layers = nn.ModuleList(
             [
@@ -50,7 +64,7 @@ class FFTransformerBlock(nn.Module):
             ]
         )
 
-    def forward(self, x, mask=None, g=None):
+    def forward(self, x: torch.Tensor, mask: torch.Tensor | None = None, g: torch.Tensor | None = None) -> torch.Tensor:
         """
         TODO: handle multi-speaker
         Shapes:
@@ -61,27 +75,6 @@ class FFTransformerBlock(nn.Module):
             mask = mask.squeeze(1)
             # mask is negated, torch uses 1s and 0s reversely.
             mask = ~mask.bool()
-        alignments = []
         for layer in self.fft_layers:
-            x, align = layer(x, src_key_padding_mask=mask)
-            alignments.append(align.unsqueeze(1))
-        alignments = torch.cat(alignments, 1)
-        return x
-
-
-class FFTDurationPredictor:
-    def __init__(self, in_channels, hidden_channels, num_heads, num_layers, dropout_p=0.1, cond_channels=None):
-        self.fft = FFTransformerBlock(in_channels, num_heads, hidden_channels, num_layers, dropout_p)
-        self.proj = nn.Linear(in_channels, 1)
-
-    def forward(self, x, mask=None, g=None):
-        """
-        Shapes:
-            - x: :math:`[B, C, T]`
-            - mask:  :math:`[B, 1, T]`
-
-        TODO: Handle the cond input
-        """
-        x = self.fft(x, mask=mask)
-        x = self.proj(x)
+            x, _ = layer(x, src_key_padding_mask=mask)
         return x

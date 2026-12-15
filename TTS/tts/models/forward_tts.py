@@ -69,6 +69,9 @@ class ForwardTTS(BaseTTS):
             float(self.args.length_scale) if isinstance(self.args.length_scale, int) else self.args.length_scale
         )
 
+        if self.args.num_chars is None:
+            msg = "`num_chars` must be set in the model args, e.g. from the tokenizer."
+            raise ValueError(msg)
         self.emb = nn.Embedding(self.args.num_chars, self.args.hidden_channels)
 
         self.encoder = Encoder(
@@ -134,6 +137,9 @@ class ForwardTTS(BaseTTS):
         nn.init.uniform_(self.emb_g.weight, -0.1, 0.1)
 
     def _init_d_vector(self) -> None:
+        if self.args.d_vector_dim is None:
+            msg = "`d_vector_dim` must be set when using d-vectors."
+            raise ValueError(msg)
         self.embedded_speaker_dim = self.config.d_vector_dim
         if self.args.d_vector_dim != self.args.hidden_channels:
             # self.proj_g = nn.Conv1d(self.args.d_vector_dim, self.args.hidden_channels, 1)
@@ -161,7 +167,7 @@ class ForwardTTS(BaseTTS):
         return o_dr
 
     def _forward_encoder(
-        self, x: torch.LongTensor, x_mask: torch.Tensor, g: torch.Tensor | None = None
+        self, x: torch.Tensor, x_mask: torch.Tensor, g: torch.Tensor | None = None
     ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor | None, torch.Tensor]:
         """Encoding forward pass.
 
@@ -171,9 +177,9 @@ class ForwardTTS(BaseTTS):
         4. Sum encoder outputs and speaker embeddings
 
         Args:
-            x (torch.LongTensor): Input sequence IDs.
-            x_mask (torch.FloatTensor): Input squence mask.
-            g (torch.FloatTensor, optional): Conditioning vectors. In general speaker embeddings. Defaults to None.
+            x (torch.Tensor): Input sequence IDs (int64).
+            x_mask (torch.Tensor): Input sequence mask (float).
+            g (torch.Tensor, optional): Conditioning vectors. In general speaker embeddings. Defaults to None.
 
         Returns:
             Tuple[torch.tensor, torch.tensor, torch.tensor, torch.tensor]:
@@ -202,7 +208,7 @@ class ForwardTTS(BaseTTS):
         o_en: torch.Tensor,
         dr: torch.Tensor,
         x_mask: torch.Tensor,
-        y_lengths: torch.LongTensor,
+        y_lengths: torch.Tensor,
         g: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Decoding forward pass.
@@ -214,14 +220,14 @@ class ForwardTTS(BaseTTS):
         5. Run the decoder.
 
         Args:
-            o_en (torch.FloatTensor): Encoder output.
-            dr (torch.IntTensor): Ground truth durations or alignment network durations.
-            x_mask (torch.IntTensor): Input sequence mask.
-            y_lengths (torch.IntTensor): Output sequence lengths.
-            g (torch.FloatTensor): Conditioning vectors. In general speaker embeddings.
+            o_en (torch.Tensor): Encoder output.
+            dr (torch.Tensor): Ground truth durations or alignment network durations (integer).
+            x_mask (torch.Tensor): Input sequence mask (float).
+            y_lengths (torch.Tensor): Output sequence lengths (int64).
+            g (torch.Tensor): Conditioning vectors. In general speaker embeddings.
 
         Returns:
-            Tuple[torch.FloatTensor, torch.FloatTensor]: Decoder output, attention map from durations.
+            Tuple[torch.Tensor, torch.Tensor]: Decoder output, attention map from durations.
         """
         # expand o_en with durations
         o_en_ex, attn, y_mask = expand_encoder_outputs(o_en, dr, x_mask, y_lengths)
@@ -246,13 +252,13 @@ class ForwardTTS(BaseTTS):
         3. Embed average pitch values.
 
         Args:
-            o_en (torch.FloatTensor): Encoder output.
-            x_mask (torch.IntTensor): Input sequence mask.
-            pitch (torch.FloatTensor, optional): Ground truth pitch values. Defaults to None.
-            dr (torch.IntTensor, optional): Ground truth durations. Defaults to None.
+            o_en (torch.Tensor): Encoder output.
+            x_mask (torch.Tensor): Input sequence mask (float).
+            pitch (torch.Tensor, optional): Ground truth pitch values. Defaults to None.
+            dr (torch.Tensor, optional): Ground truth durations (integer). Defaults to None.
 
         Returns:
-            Tuple[torch.FloatTensor, torch.FloatTensor]: Pitch embedding, pitch prediction.
+            Tuple[torch.Tensor, torch.Tensor]: Pitch embedding, pitch prediction.
 
         Shapes:
             - o_en: :math:`(B, C, T_{en})`
@@ -262,6 +268,9 @@ class ForwardTTS(BaseTTS):
         """
         o_pitch = self.pitch_predictor(o_en, x_mask)
         if pitch is not None:
+            if dr is None:
+                msg = "Ground truth durations `dr` are required when ground truth `pitch` is given."
+                raise ValueError(msg)
             avg_pitch = average_over_durations(pitch, dr)
             o_pitch_emb = self.pitch_emb(avg_pitch)
             return o_pitch_emb, o_pitch, avg_pitch
@@ -282,13 +291,13 @@ class ForwardTTS(BaseTTS):
         3. Embed average energy values.
 
         Args:
-            o_en (torch.FloatTensor): Encoder output.
-            x_mask (torch.IntTensor): Input sequence mask.
-            energy (torch.FloatTensor, optional): Ground truth energy values. Defaults to None.
-            dr (torch.IntTensor, optional): Ground truth durations. Defaults to None.
+            o_en (torch.Tensor): Encoder output.
+            x_mask (torch.Tensor): Input sequence mask (float).
+            energy (torch.Tensor, optional): Ground truth energy values. Defaults to None.
+            dr (torch.Tensor, optional): Ground truth durations (integer). Defaults to None.
 
         Returns:
-            Tuple[torch.FloatTensor, torch.FloatTensor]: Energy embedding, energy prediction.
+            Tuple[torch.Tensor, torch.Tensor]: Energy embedding, energy prediction.
 
         Shapes:
             - o_en: :math:`(B, C, T_{en})`
@@ -298,6 +307,9 @@ class ForwardTTS(BaseTTS):
         """
         o_energy = self.energy_predictor(o_en, x_mask)
         if energy is not None:
+            if dr is None:
+                msg = "Ground truth durations `dr` are required when ground truth `energy` is given."
+                raise ValueError(msg)
             avg_energy = average_over_durations(energy, dr)
             o_energy_emb = self.energy_emb(avg_energy)
             return o_energy_emb, o_energy, avg_energy
@@ -315,14 +327,14 @@ class ForwardTTS(BaseTTS):
         4. Compute the durations from the hard alignment map.
 
         Args:
-            x (torch.FloatTensor): Input sequence.
-            y (torch.FloatTensor): Output sequence.
-            x_mask (torch.IntTensor): Input sequence mask.
-            y_mask (torch.IntTensor): Output sequence mask.
+            x (torch.Tensor): Input sequence.
+            y (torch.Tensor): Output sequence.
+            x_mask (torch.Tensor): Input sequence mask (float).
+            y_mask (torch.Tensor): Output sequence mask (float).
 
         Returns:
-            Tuple[torch.IntTensor, torch.FloatTensor, torch.FloatTensor, torch.FloatTensor]:
-                Durations from the hard alignment map, soft alignment potentials, log scale alignment potentials,
+            Tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+                Durations from the hard alignment map (int32), soft alignment potentials, log scale alignment potentials,
                 hard alignment map.
 
         Shapes:
@@ -347,9 +359,9 @@ class ForwardTTS(BaseTTS):
 
     def forward(
         self,
-        x: torch.LongTensor,
-        x_lengths: torch.LongTensor,
-        y_lengths: torch.LongTensor,
+        x: torch.Tensor,
+        x_lengths: torch.Tensor,
+        y_lengths: torch.Tensor,
         y: torch.Tensor | None = None,
         dr: torch.Tensor | None = None,
         pitch: torch.Tensor | None = None,
@@ -359,13 +371,13 @@ class ForwardTTS(BaseTTS):
         """Model's forward pass.
 
         Args:
-            x (torch.LongTensor): Input character sequences.
-            x_lengths (torch.LongTensor): Input sequence lengths.
-            y_lengths (torch.LongTensor): Output sequnce lengths. Defaults to None.
-            y (torch.FloatTensor): Spectrogram frames. Only used when the alignment network is on. Defaults to None.
-            dr (torch.IntTensor): Character durations over the spectrogram frames. Only used when the alignment network is off. Defaults to None.
-            pitch (torch.FloatTensor): Pitch values for each spectrogram frame. Only used when the pitch predictor is on. Defaults to None.
-            energy (torch.FloatTensor): energy values for each spectrogram frame. Only used when the energy predictor is on. Defaults to None.
+            x (torch.Tensor): Input character IDs (int64).
+            x_lengths (torch.Tensor): Input sequence lengths (int64).
+            y_lengths (torch.Tensor): Output sequence lengths (int64). Defaults to None.
+            y (torch.Tensor): Spectrogram frames. Only used when the alignment network is on. Defaults to None.
+            dr (torch.Tensor): Character durations (integer) over the spectrogram frames. Only used when the alignment network is off. Defaults to None.
+            pitch (torch.Tensor): Pitch values for each spectrogram frame. Only used when the pitch predictor is on. Defaults to None.
+            energy (torch.Tensor): energy values for each spectrogram frame. Only used when the energy predictor is on. Defaults to None.
             aux_input (Dict): Auxiliary model inputs for multi-speaker training. Defaults to `{"d_vectors": 0, "speaker_ids": None}`.
 
         Shapes:
@@ -447,7 +459,7 @@ class ForwardTTS(BaseTTS):
         """Model's inference pass.
 
         Args:
-            x (torch.LongTensor): Input character sequence.
+            x (torch.Tensor): Input character IDs (int64).
             aux_input (Dict): Auxiliary model inputs. Defaults to `{"d_vectors": None, "speaker_ids": None}`.
 
         Shapes:
@@ -517,7 +529,7 @@ class ForwardTTS(BaseTTS):
         if self.use_aligner:
             durations = outputs["o_alignment_dur"]
         # use float32 in AMP
-        with torch.autocast("cuda", enabled=False):
+        with torch.autocast(self.device.type, enabled=False):
             # compute loss
             loss_dict = criterion(
                 decoder_output=outputs["model_outputs"],
