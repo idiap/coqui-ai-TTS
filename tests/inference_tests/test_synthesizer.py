@@ -142,6 +142,14 @@ def test_synthesizer_timestamps(tmp_path):
     assert len(output_no_split["segments"]) == 1
 
 
+def test_synthesizer_config_inferred_from_checkpoint_dir(tmp_path):
+    """Without a config path, the config.json next to the checkpoint is used."""
+    _create_random_model(tmp_path)
+    load_config(TTS_CONFIG).save_json(str(tmp_path / "config.json"))
+    synthesizer = Synthesizer(tts_checkpoint=tmp_path / f"checkpoint_{CURRENT_STEP}.pth")
+    assert synthesizer.tts_config.model == "Tacotron2"
+
+
 def test_synthesizer_timestamps_use_output_sample_rate(tmp_path):
     """Segment times follow the returned audio, here from a vocoder at twice the TTS sample rate."""
     tts_config = load_config(TTS_CONFIG)

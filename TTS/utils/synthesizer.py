@@ -81,7 +81,8 @@ class Synthesizer(nn.Module):
         """
         super().__init__()
         self.tts_checkpoint = Path(optional_to_str(tts_checkpoint))
-        self.tts_config_path = Path(optional_to_str(tts_config_path))
+        # If None, it is inferred from the checkpoint directory in `_load_tts()`
+        self.tts_config_path = Path(tts_config_path) if tts_config_path else None
         self.tts_speakers_file = optional_to_str(tts_speakers_file)
         self.vocoder_checkpoint = optional_to_str(vocoder_checkpoint)
         self.vocoder_config = optional_to_str(vocoder_config)
