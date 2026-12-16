@@ -22,7 +22,9 @@ def _expand_num(n: int) -> str:
     return cast(str, _get_inflect().number_to_words(n))  # ty: ignore[invalid-argument-type]
 
 
-_comma_number_re = re.compile(r"([0-9][0-9\,]+[0-9])")
+# Thousands separators in western (1,000,000) or Indian (1,23,456) grouping. Commas
+# in lists of digits (3,4 or 1,2,345) are kept.
+_comma_number_re = re.compile(r"(?<![0-9])(?<![0-9],)([0-9]{1,3}(?:,[0-9]{2,3})*,[0-9]{3})(?![0-9])")
 _decimal_number_re = re.compile(r"(-?[0-9]+)\.([0-9]+)")
 _currency_re = re.compile(r"(£|\$|€|¥)([0-9\,\.]*[0-9]+)")
 _ordinal_re = re.compile(r"[0-9]+(st|nd|rd|th)")
