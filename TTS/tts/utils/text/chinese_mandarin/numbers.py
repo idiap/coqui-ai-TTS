@@ -65,7 +65,7 @@ def _num2chinese(num: str, big=False, simp=True, o=False, twoalt=False) -> str:
                 intresult.append(c_basic[0])
                 continue
             if nu > 0 and int(unit) == 2:  # 0002
-                intresult.append(c_twoalt + c_unit2[nu - 1])
+                intresult.append(c_basic[0] + c_twoalt + c_unit2[nu - 1])
                 continue
             ulist = []
             unit = unit.zfill(4)
