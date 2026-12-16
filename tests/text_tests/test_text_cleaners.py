@@ -62,6 +62,11 @@ def test_expand_numbers_commas() -> None:
     assert phoneme_cleaners("1,23,456") == "one hundred twenty three thousand, four hundred fifty six"
     assert phoneme_cleaners("pages 3,4") == "pages three,four"
     assert phoneme_cleaners("1,2,3") == "one,two,three"
+    assert phoneme_cleaners("1,2,345") == "one,two,three hundred forty five"
+    # A grouping right after a comma that doesn't follow a digit is still a number
+    assert phoneme_cleaners("a,1,000") == "a,one thousand"
+    # The first group can't have more than three digits
+    assert phoneme_cleaners("12345,678") == "twelve thousand, three hundred forty five,six hundred seventy eight"
 
 
 def test_hyphen_is_not_minus() -> None:
