@@ -1,9 +1,11 @@
+from typing import Any
+
 import torch
 from torch import nn
 
 
 class LayerNorm(nn.Module):
-    def __init__(self, channels, eps=1e-4):
+    def __init__(self, channels: int, eps: float = 1e-4) -> None:
         """Layer norm for the 2nd dimension of the input.
         Args:
             channels (int): number of channels (2nd dimension) of the input.
@@ -20,7 +22,7 @@ class LayerNorm(nn.Module):
         self.gamma = nn.Parameter(torch.ones(1, channels, 1) * 0.1)
         self.beta = nn.Parameter(torch.zeros(1, channels, 1))
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         mean = torch.mean(x, 1, keepdim=True)
         variance = torch.mean((x - mean) ** 2, 1, keepdim=True)
         x = (x - mean) * torch.rsqrt(variance + self.eps)
@@ -39,7 +41,7 @@ class LayerNorm2(nn.Module):
         - output: (B, C, T)
     """
 
-    def __init__(self, channels, eps=1e-5):
+    def __init__(self, channels: int, eps: float = 1e-5) -> None:
         super().__init__()
         self.channels = channels
         self.eps = eps
@@ -47,20 +49,10 @@ class LayerNorm2(nn.Module):
         self.gamma = nn.Parameter(torch.ones(channels))
         self.beta = nn.Parameter(torch.zeros(channels))
 
-    def forward(self, x):
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
         x = x.transpose(1, -1)
         x = torch.nn.functional.layer_norm(x, (self.channels,), self.gamma, self.beta, self.eps)
         return x.transpose(1, -1)
-
-
-class TemporalBatchNorm1d(nn.BatchNorm1d):
-    """Normalize each channel separately over time and batch."""
-
-    def __init__(self, channels, affine=True, track_running_stats=True, momentum=0.1):
-        super().__init__(channels, affine=affine, track_running_stats=track_running_stats, momentum=momentum)
-
-    def forward(self, x):
-        return super().forward(x.transpose(2, 1)).transpose(2, 1)
 
 
 class ActNorm(nn.Module):
@@ -77,7 +69,7 @@ class ActNorm(nn.Module):
         - outputs: (B, C, T)
     """
 
-    def __init__(self, channels, ddi=False, **kwargs):
+    def __init__(self, channels: int, ddi: bool = False, **kwargs: Any) -> None:
         super().__init__()
         self.channels = channels
         self.initialized = not ddi
@@ -85,7 +77,9 @@ class ActNorm(nn.Module):
         self.logs = nn.Parameter(torch.zeros(1, channels, 1))
         self.bias = nn.Parameter(torch.zeros(1, channels, 1))
 
-    def forward(self, x, x_mask=None, reverse=False, **kwargs):
+    def forward(
+        self, x: torch.Tensor, x_mask: torch.Tensor | None = None, reverse: bool = False, **kwargs: Any
+    ) -> tuple[torch.Tensor, torch.Tensor | None]:
         if x_mask is None:
             x_mask = torch.ones(x.size(0), 1, x.size(2)).to(device=x.device, dtype=x.dtype)
         x_len = torch.sum(x_mask, [1, 2])
@@ -102,13 +96,13 @@ class ActNorm(nn.Module):
 
         return z, logdet
 
-    def store_inverse(self):
+    def store_inverse(self) -> None:
         pass
 
-    def set_ddi(self, ddi):
+    def set_ddi(self, ddi: bool) -> None:
         self.initialized = not ddi
 
-    def initialize(self, x, x_mask):
+    def initialize(self, x: torch.Tensor, x_mask: torch.Tensor) -> None:
         with torch.no_grad():
             denom = torch.sum(x_mask, [0, 2])
             m = torch.sum(x * x_mask, [0, 2]) / denom

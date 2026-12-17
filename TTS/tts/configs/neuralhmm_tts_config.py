@@ -99,10 +99,10 @@ class NeuralhmmTTSConfig(BaseTTSConfig):
 
     # data parameters
     force_generate_statistics: bool = False
-    mel_statistics_parameter_path: str = None
+    mel_statistics_parameter_path: str | None = None
 
     # Encoder parameters
-    num_chars: int = None
+    num_chars: int | None = None
     state_per_phone: int = 2
     encoder_in_out_features: int = 512
     encoder_n_convolutions: int = 3
@@ -134,7 +134,7 @@ class NeuralhmmTTSConfig(BaseTTSConfig):
     optimizer_params: dict = field(default_factory=lambda: {"weight_decay": 1e-6})
     grad_clip: float = 40000.0
     lr: float = 1e-3
-    lr_scheduler: str = None
+    lr_scheduler: str | None = None
 
     # overrides
     min_text_len: int = 10

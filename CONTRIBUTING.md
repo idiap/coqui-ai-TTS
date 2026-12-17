@@ -4,6 +4,9 @@ Welcome to the 🐸TTS!
 
 This repository is governed by [the Contributor Covenant Code of Conduct](https://github.com/idiap/coqui-ai-TTS/blob/main/CODE_OF_CONDUCT.md).
 
+> [!Important]
+> All contributions must comply with our [AI policy](https://github.com/idiap/coqui-ai-TTS/blob/dev/AI_POLICY.md).
+
 ## Where to start.
 We welcome everyone who likes to contribute to 🐸TTS.
 
@@ -24,14 +27,11 @@ If you like to contribute code, squash a bug but if you don't know where to star
 ## Call for sharing pretrained models
 If possible, please consider sharing your pre-trained models in any language (if the licences allow for you to do so). We will include them in our model catalogue for public use and give the proper attribution, whether it be your name, company, website or any other source specified.
 
-This model can be shared in two ways:
-1. Share the model files with us and we serve them with the next 🐸 TTS release.
-2. Upload your models on GDrive and share the link.
+Models should be uploaded to Hugging Face. You can see examples of existing
+models at the [TTS Hub](https://huggingface.co/tts-hub) community organization.
 
-Models are served under `.models.json` file and any model is available under TTS
+Models are listed in the `.models.json` file and any model is available under TTS
 CLI and Python API end points.
-
-Either way you choose, please make sure you send the models [here](https://github.com/coqui-ai/TTS/discussions/930).
 
 ## Sending a ✨**PR**✨
 
@@ -94,10 +94,11 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
     make style
     ```
 
-10. Run the linter and correct the issues raised. We use ```ruff``` for linting.  It helps to enforce a coding standard, offers simple refactoring suggestions.
+10. Run the `ruff` linter and `ty` type checker and correct the issues raised. It helps to enforce a coding standard, offers simple refactoring suggestions.
 
     ```bash
     make lint
+    make ty
     ```
 
 11. When things are good, add new files and commit your changes.

@@ -5,7 +5,7 @@
 
 Coqui TTS provides three main methods for inference:
 
-1. 🐍Python API
+1. 🐍Python API, see the [API reference](main_classes/tts_api.md)
 2. TTS command line interface (CLI)
 3. [Local demo server](server.md)
 

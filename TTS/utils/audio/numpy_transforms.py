@@ -443,7 +443,7 @@ def save_wav(
     sample_rate: int,
     pipe_out=None,
     do_rms_norm: bool = False,
-    db_level: float = -27.0,
+    db_level: float | None = -27.0,
     **kwargs,
 ) -> None:
     """Save float waveform to a file using Scipy.

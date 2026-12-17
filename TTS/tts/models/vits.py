@@ -103,7 +103,7 @@ class VitsDataset(TTSDataset):
         # after phonemization the text length may change
         # this is a shameful 🤭 hack to prevent longer phonemes
         # TODO: find a better fix
-        if len(token_ids) > self.max_text_len or wav.shape[1] < self.min_audio_len:
+        if (self.max_text_len is not None and len(token_ids) > self.max_text_len) or wav.shape[1] < self.min_audio_len:
             self.rescue_item_idx += 1
             return self.__getitem__(self.rescue_item_idx)
 
@@ -150,7 +150,7 @@ class VitsDataset(TTSDataset):
             torch.LongTensor([x.size(1) for x in batch["wav"]]), dim=0, descending=True
         )
 
-        max_text_len = max([len(x) for x in batch["token_ids"]])
+        max_text_len = max(len(x) for x in batch["token_ids"])
         token_lens = torch.LongTensor(batch["token_len"])
         token_rel_lens = token_lens / token_lens.max()
 
@@ -737,9 +737,7 @@ class Vits(BaseTTS):
         speaker_id, d_vector = self._get_speaker_id_or_dvector(speaker, target_wav, voice_dir)
         source_speaker_id, source_d_vector = self._get_speaker_id_or_dvector(source_speaker, source_wav, voice_dir)
         y = torch.tensor(
-            self.ap.load_wav(
-                source_wav, sr=self.args.encoder_sample_rate if self.args.encoder_sample_rate else self.ap.sample_rate
-            ),
+            self.ap.load_wav(source_wav, sr=self.args.encoder_sample_rate or self.ap.sample_rate),
             dtype=torch.float,
             device=self.device,
         ).unsqueeze(0)
@@ -762,16 +760,17 @@ class Vits(BaseTTS):
         """Forward pass for voice conversion
 
         Args:
-            y (Tensor): Source spectrograms. Tensor of shape [B, T, C]
+            y (Tensor): Source spectrograms. Tensor of shape [B, C, T]
             y_lengths (Tensor): Length of each source spectrogram. Tensor of shape [B]
-            speaker_cond_src (Tensor): Source speaker ID. Tensor of shape [B,]
-            speaker_cond_tgt (Tensor): Target speaker ID. Tensor of shape [B,]
+            speaker_cond_src (int | Tensor): Source speaker ID(s) as an int or tensor of shape [B] for
+                speaker embedding models, or d-vectors of shape [B, D] for d-vector models.
+            speaker_cond_tgt (int | Tensor): Target speaker ID(s) or d-vectors, same format as ``speaker_cond_src``.
         """
         assert self.num_speakers > 0, "num_speakers have to be larger than 0."
         # speaker embedding
         if self.args.use_speaker_embedding and not self.args.use_d_vector_file:
-            g_src = self.emb_g(torch.from_numpy(np.array(speaker_cond_src)).unsqueeze(0)).unsqueeze(-1)
-            g_tgt = self.emb_g(torch.from_numpy(np.array(speaker_cond_tgt)).unsqueeze(0)).unsqueeze(-1)
+            g_src = self.emb_g(torch.atleast_1d(torch.as_tensor(speaker_cond_src, device=self.device))).unsqueeze(-1)
+            g_tgt = self.emb_g(torch.atleast_1d(torch.as_tensor(speaker_cond_tgt, device=self.device))).unsqueeze(-1)
         elif not self.args.use_speaker_embedding and self.args.use_d_vector_file:
             g_src = F.normalize(speaker_cond_src).unsqueeze(-1)
             g_tgt = F.normalize(speaker_cond_tgt).unsqueeze(-1)
@@ -829,7 +828,7 @@ class Vits(BaseTTS):
             )
 
             # compute loss
-            with torch.autocast("cuda", enabled=False):  # use float32 for the criterion
+            with torch.autocast(self.device.type, enabled=False):  # use float32 for the criterion
                 loss_dict = criterion(
                     scores_disc_real,
                     scores_disc_fake,
@@ -840,7 +839,7 @@ class Vits(BaseTTS):
             mel = batch["mel"]
 
             # compute melspec segment
-            with torch.autocast("cuda", enabled=False):
+            with torch.autocast(self.device.type, enabled=False):
                 if self.args.encoder_sample_rate:
                     spec_segment_size = self.spec_segment_size * int(self.interpolate_factor)
                 else:
@@ -867,7 +866,7 @@ class Vits(BaseTTS):
             )
 
             # compute losses
-            with torch.autocast("cuda", enabled=False):  # use float32 for the criterion
+            with torch.autocast(self.device.type, enabled=False):  # use float32 for the criterion
                 loss_dict = criterion(
                     mel_slice_hat=mel_slice.float(),
                     mel_slice=mel_slice_hat.float(),
@@ -1054,7 +1053,7 @@ class Vits(BaseTTS):
         config: Coqpit,
         *,
         is_eval: bool = False,
-        samples: list[Any] | None = None,
+        samples: list[Any],
         verbose: bool = True,
     ) -> "DataLoader":
         # init dataloader

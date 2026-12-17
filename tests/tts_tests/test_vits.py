@@ -235,7 +235,11 @@ def test_export_onnx_scales(onnx_vits, tmp_path):
     assert noise.shape == reference.shape
     assert not torch.allclose(noise, reference)
     # Duration predictor noise changes the durations and therefore the output values.
-    noise_dp = _run_onnx(output_path, tokens, [0.0, 1.0, 0.8])
+    # The untrained model predicts durations <= 1 for some initializations, so all of
+    # them are rounded up to 1 frame and a noise draw might not change any of them.
+    # A large length scale makes the rounded durations sensitive to the noise.
+    reference = _run_onnx(output_path, tokens, [0.0, 10.0, 0.0])
+    noise_dp = _run_onnx(output_path, tokens, [0.0, 10.0, 0.8])
     assert noise_dp.shape != reference.shape or not torch.allclose(noise_dp, reference)
 
 
@@ -311,6 +315,18 @@ def test_voice_conversion():
     assert z.shape == (1, args.hidden_channels, spec_len)
     assert z_p.shape == (1, args.hidden_channels, spec_len)
     assert z_hat.shape == (1, args.hidden_channels, spec_len)
+
+
+def test_voice_conversion_with_speaker_names(device):
+    speakers = get_test_speakers(4)
+    args = VitsArgs(use_speaker_embedding=True)
+    model = Vits(VitsConfig(model_args=args, speakers=speakers)).to(device)
+
+    wav = model.voice_conversion(WAV_FILE, None, source_speaker=speakers[0], speaker=speakers[1])
+
+    assert wav.ndim == 1
+    assert wav.shape[0] > 0
+    assert wav.shape[0] % model.config.audio.hop_length == 0
 
 
 def test_forward(device):

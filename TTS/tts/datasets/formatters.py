@@ -13,12 +13,19 @@ logger = logging.getLogger(__name__)
 
 
 class Formatter(Protocol):
+    """Formatter function signature.
+
+    ``root_path`` and ``meta_file`` are passed positionally, so formatters can name them freely.
+    ``ignored_speakers`` is passed by keyword and can be accepted via ``**kwargs``.
+    """
+
     def __call__(
         self,
         root_path: str | os.PathLike[Any],
         meta_file: str | os.PathLike[Any],
-        ignored_speakers: list[str] | None,
-        **kwargs,
+        /,
+        *,
+        ignored_speakers: list[str] | None = None,
     ) -> list[dict[str, Any]]: ...
 
 
@@ -150,7 +157,7 @@ def coqui(root_path, meta_file, ignored_speakers=None):
 
 
 def tweb(root_path, meta_file, **kwargs):
-    """Normalize TWEB dataset.
+    r"""Normalize TWEB dataset.
 
     Website: https://www.kaggle.com/bryanpark/the-world-english-bible-speech-dataset
 
@@ -389,7 +396,7 @@ def sam_accenture(root_path, meta_file, **kwargs):
     speaker_name = "sam_accenture"
     for item in xml_root.findall("./fileid"):
         text = item.text
-        wav_file = os.path.join(root_path, "vo_voice_quality_transformation", item.get("id") + ".wav")
+        wav_file = os.path.join(root_path, "vo_voice_quality_transformation", item.attrib["id"] + ".wav")
         if not os.path.exists(wav_file):
             logger.warning("%s in metafile does not exist. Skipping...", wav_file)
             continue
@@ -763,7 +770,7 @@ def open_bible(root_path, meta_files="train", ignore_digits_sentences=True, igno
     return items
 
 
-def mls(root_path, meta_files=None, ignored_speakers=None):
+def mls(root_path, meta_files, ignored_speakers=None):
     """Normalize the Multilingual LibriSpeech (MLS) dataset to TTS format.
 
     Website: http://www.openslr.org/94/
@@ -890,7 +897,7 @@ def emotion(root_path, meta_file, ignored_speakers=None):
     return items
 
 
-def baker(root_path: str, meta_file: str, **kwargs) -> list[list[str]]:
+def baker(root_path: str | os.PathLike[Any], meta_file: str | os.PathLike[Any], **kwargs) -> list[dict[str, Any]]:
     """Normalize the Baker Chinese TTS dataset to TTS format.
 
     Website: https://www.data-baker.com/data/index/TNtts/
@@ -906,7 +913,7 @@ def baker(root_path: str, meta_file: str, **kwargs) -> list[list[str]]:
         root_path (str): path to the baker dataset
         meta_file (str): name of the meta dataset containing names of wav to select and the transcript of the sentence
     Returns:
-        List[List[str]]: List of (text, wav_path, speaker_name) associated with each sentences
+        list[dict[str, Any]]: Samples with text, audio file, speaker name and root path.
     """
     txt_file = os.path.join(root_path, meta_file)
     items = []

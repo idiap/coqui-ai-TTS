@@ -22,11 +22,15 @@ def _expand_num(n: int) -> str:
     return cast(str, _get_inflect().number_to_words(n))  # ty: ignore[invalid-argument-type]
 
 
-_comma_number_re = re.compile(r"([0-9][0-9\,]+[0-9])")
-_decimal_number_re = re.compile(r"([0-9]+\.[0-9]+)")
-_currency_re = re.compile(r"(£|\$|¥)([0-9\,\.]*[0-9]+)")
+# Thousands separators in western (1,000,000) or Indian (1,23,456) grouping. Commas
+# in lists of digits (3,4 or 1,2,345) are kept.
+_comma_number_re = re.compile(r"(?<![0-9])(?<![0-9],)([0-9]{1,3}(?:,[0-9]{2,3})*,[0-9]{3})(?![0-9])")
+_decimal_number_re = re.compile(r"(-?[0-9]+)\.([0-9]+)")
+_currency_re = re.compile(r"(£|\$|€|¥)([0-9\,\.]*[0-9]+)")
 _ordinal_re = re.compile(r"[0-9]+(st|nd|rd|th)")
-_number_re = re.compile(r"-?[0-9]+")
+# A leading "-" is a minus sign only when it does not follow a word character,
+# so "COVID-19" and "pages 10-20" keep the hyphen as a separator
+_number_re = re.compile(r"(?:(?<!\w)-)?[0-9]+")
 
 
 def _remove_commas(m: re.Match) -> str:
@@ -34,7 +38,11 @@ def _remove_commas(m: re.Match) -> str:
 
 
 def _expand_decimal_point(m: re.Match) -> str:
-    return m.group(1).replace(".", " point ")
+    # Leave each digit separate for _expand_number, including fractional zeros.
+    integer, fraction = m.groups()
+    if integer.startswith("-"):
+        integer = "minus " + integer[1:]
+    return f"{integer} point {' '.join(fraction)}"
 
 
 def __expand_currency(value: str, inflection: dict[float, str]) -> str:
@@ -46,7 +54,7 @@ def __expand_currency(value: str, inflection: dict[float, str]) -> str:
     if integer > 0:
         integer_unit = inflection.get(integer, inflection[2])
         text.append(f"{integer} {integer_unit}")
-    fraction = int(parts[1]) if len(parts) > 1 and parts[1] else 0
+    fraction = int(parts[1].ljust(2, "0")) if len(parts) > 1 and parts[1] else 0
     if fraction > 0:
         fraction_unit = inflection.get(fraction / 100, inflection[0.02])
         text.append(f"{fraction} {fraction_unit}")

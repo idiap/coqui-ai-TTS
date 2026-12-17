@@ -93,10 +93,10 @@ class NeuralHMM(nn.Module):
         r"""HMM forward algorithm for training uses logarithmic version of Rabiner (1989) forward algorithm.
 
         Args:
-            inputs (torch.FloatTensor): Encoder outputs
-            inputs_len (torch.LongTensor): Encoder output lengths
-            mels (torch.FloatTensor): Mel inputs
-            mel_lens (torch.LongTensor): Length of mel inputs
+            inputs (torch.Tensor): Encoder outputs
+            inputs_len (torch.Tensor): Encoder output lengths (int64)
+            mels (torch.Tensor): Mel inputs
+            mel_lens (torch.Tensor): Length of mel inputs (int64)
 
         Shapes:
             - inputs: (B, T, D_out_enc)
@@ -105,7 +105,7 @@ class NeuralHMM(nn.Module):
             - mel_lens: (B)
 
         Returns:
-            log_prob (torch.FloatTensor): Log probability of the sequence
+            log_prob (torch.Tensor): Log probability of the sequence
         """
         # Get dimensions of inputs
         batch_size, N, _ = inputs.shape
@@ -160,12 +160,12 @@ class NeuralHMM(nn.Module):
         Mask the lengths of the forward variables so that the variable lenghts
         do not contribute in the loss calculation
         Args:
-            mel_inputs (torch.FloatTensor): (batch, T, frame_channels)
-            mel_inputs_lengths (torch.IntTensor): (batch)
-            log_c (torch.FloatTensor): (batch, T)
+            mel_inputs (torch.Tensor): (batch, T, frame_channels)
+            mel_inputs_lengths (torch.Tensor): Mel input lengths (integer), shape (batch)
+            log_c (torch.Tensor): (batch, T)
         Returns:
-            log_c (torch.FloatTensor) : scaled probabilities (batch, T)
-            log_alpha_scaled (torch.FloatTensor): forward probabilities (batch, T, N)
+            log_c (torch.Tensor) : scaled probabilities (batch, T)
+            log_alpha_scaled (torch.Tensor): forward probabilities (batch, T, N)
         """
         mask_log_c = sequence_mask(mel_lens)
         log_c = log_c * mask_log_c
@@ -189,16 +189,16 @@ class NeuralHMM(nn.Module):
 
         Args:
             t (int): mel-spec timestep
-            ar_inputs (torch.FloatTensor): go-token appended mel-spectrograms
+            ar_inputs (torch.Tensor): go-token appended mel-spectrograms
                 - shape: (b, D_out, T_out)
-            h_post_prenet (torch.FloatTensor): previous timestep rnn hidden state
+            h_post_prenet (torch.Tensor): previous timestep rnn hidden state
                 - shape: (b, memory_rnn_dim)
-            c_post_prenet (torch.FloatTensor): previous timestep rnn cell state
+            c_post_prenet (torch.Tensor): previous timestep rnn cell state
                 - shape: (b, memory_rnn_dim)
 
         Returns:
-            h_post_prenet (torch.FloatTensor): rnn hidden state of the current timestep
-            c_post_prenet (torch.FloatTensor): rnn cell state of the current timestep
+            h_post_prenet (torch.Tensor): rnn hidden state of the current timestep
+            c_post_prenet (torch.Tensor): rnn cell state of the current timestep
         """
         prenet_input = ar_inputs[:, t : t + self.ar_order].flatten(1)
         memory_inputs = self.prenet(prenet_input)
@@ -208,9 +208,9 @@ class NeuralHMM(nn.Module):
     def _add_go_token(self, mel_inputs):
         """Append the go token to create the autoregressive input
         Args:
-            mel_inputs (torch.FloatTensor): (batch_size, T, n_mel_channel)
+            mel_inputs (torch.Tensor): (batch_size, T, n_mel_channel)
         Returns:
-            ar_inputs (torch.FloatTensor): (batch_size, T, n_mel_channel)
+            ar_inputs (torch.Tensor): (batch_size, T, n_mel_channel)
         """
         batch_size, T, _ = mel_inputs.shape
         go_tokens = self.go_tokens.unsqueeze(0).expand(batch_size, self.ar_order, self.frame_channels)
@@ -223,10 +223,10 @@ class NeuralHMM(nn.Module):
                 version we will use log_alpha_scaled and the scaling constant
 
         Args:
-            mel_inputs (torch.FloatTensor): (b, T_max, frame_channels)
+            mel_inputs (torch.Tensor): (b, T_max, frame_channels)
             N (int): number of states
         Returns:
-            log_c (torch.FloatTensor): Scaling constant (b, T_max)
+            log_c (torch.Tensor): Scaling constant (b, T_max)
         """
         b, T_max, _ = mel_inputs.shape
         log_alpha_scaled = mel_inputs.new_zeros((b, T_max, N))
@@ -245,12 +245,12 @@ class NeuralHMM(nn.Module):
         Args:
             batch_size (Int): batch size
             hidden_state_dim (Int): dimensions of the h and c
-            device_tensor (torch.FloatTensor): useful for the device and type
+            device_tensor (torch.Tensor): useful for the device and type
 
         Returns:
-            (torch.FloatTensor): shape (batch_size, hidden_state_dim)
+            (torch.Tensor): shape (batch_size, hidden_state_dim)
                 can be hidden state for LSTM
-            (torch.FloatTensor): shape (batch_size, hidden_state_dim)
+            (torch.Tensor): shape (batch_size, hidden_state_dim)
                 can be the cell state for LSTM
         """
         return (
@@ -262,10 +262,10 @@ class NeuralHMM(nn.Module):
         """Returns the final scaling factor of absorption state
 
         Args:
-            mels_len (torch.IntTensor): Input size of mels to
+            mels_len (torch.Tensor): Input size (integer) of mels to
                     get the last timestep of log_alpha_scaled
-            log_alpha_scaled (torch.FloatTEnsor): State probabilities
-            text_lengths (torch.IntTensor): length of the states to
+            log_alpha_scaled (torch.Tensor): State probabilities
+            text_lengths (torch.Tensor): length (integer) of the states to
                     mask the values of states lengths
                 (
                     Useful when the batch has very different lengths,
@@ -275,7 +275,7 @@ class NeuralHMM(nn.Module):
                     those values so that it only consider the states
                     which are needed for that length
                 )
-            transition_vector (torch.FloatTensor): transtiion vector for each state per timestep
+            transition_vector (torch.Tensor): transtiion vector for each state per timestep
 
         Shapes:
             - mels_len: (batch_size)
@@ -284,7 +284,7 @@ class NeuralHMM(nn.Module):
             - transition_vector: (batch_size, N, T)
 
         Returns:
-            sum_final_log_c (torch.FloatTensor): (batch_size)
+            sum_final_log_c (torch.Tensor): (batch_size)
 
         """
         N = torch.max(inputs_len)
@@ -319,7 +319,7 @@ class NeuralHMM(nn.Module):
         """Returns n-1 mask for the last item in the sequence.
 
         Args:
-            lengths (torch.IntTensor): lengths in a batch
+            lengths (torch.Tensor): lengths (integer) in a batch
             device (str, optional): Defaults to "cpu".
             out_tensor (torch.Tensor, optional): uses the memory of a specific tensor.
                 Defaults to None.
@@ -337,8 +337,8 @@ class NeuralHMM(nn.Module):
     @torch.inference_mode()
     def inference(
         self,
-        inputs: torch.FloatTensor,
-        input_lens: torch.LongTensor,
+        inputs: torch.Tensor,
+        input_lens: torch.Tensor,
         sampling_temp: float,
         max_sampling_time: int,
         duration_threshold: float,
@@ -346,9 +346,9 @@ class NeuralHMM(nn.Module):
         """Inference from autoregressive neural HMM
 
         Args:
-            inputs (torch.FloatTensor): input states
+            inputs (torch.Tensor): input states
                 - shape: :math:`(b, T, d)`
-            input_lens (torch.LongTensor): input state lengths
+            input_lens (torch.Tensor): input state lengths (int64)
                 - shape: :math:`(b)`
             sampling_temp (float): sampling temperature
             max_sampling_temp (int): max sampling temperature
@@ -386,21 +386,21 @@ class NeuralHMM(nn.Module):
         """Samples an output from the parameter models
 
         Args:
-            inputs (torch.FloatTensor): input states
+            inputs (torch.Tensor): input states
                 - shape: :math:`(1, T, d)`
-            input_lens (torch.LongTensor): input state lengths
+            input_lens (torch.Tensor): input state lengths (int64)
                 - shape: :math:`(1)`
             sampling_temp (float): sampling temperature
             max_sampling_time (int): max sampling time
             duration_threshold (float): duration threshold to switch to next state
 
         Returns:
-            outputs (torch.FloatTensor): Output Observations
+            outputs (torch.Tensor): Output Observations
                 - Shape: :math:`(T, output_dim)`
             states_travelled (list[int]): Hidden states travelled
                 - Shape: :math:`(T)`
-            input_parameters (list[torch.FloatTensor]): Input parameters
-            output_parameters (list[torch.FloatTensor]): Output parameters
+            input_parameters (list[torch.Tensor]): Input parameters
+            output_parameters (list[torch.Tensor]): Output parameters
         """
         states_travelled, outputs, t = [], [], 0
 
@@ -467,7 +467,7 @@ class NeuralHMM(nn.Module):
         """Creates the log pi in forward algorithm.
 
         Args:
-            text_embeddings (torch.FloatTensor): used to create the log pi
+            text_embeddings (torch.Tensor): used to create the log pi
                     on current device
 
         Shapes:
@@ -497,7 +497,7 @@ class TransitionModel(nn.Module):
                 - shape: (batch)
 
         Returns:
-            out (torch.FloatTensor): log probability of transitioning to each state
+            out (torch.Tensor): log probability of transitioning to each state
         """
         transition_p = torch.sigmoid(transition_vector)
         staying_p = torch.sigmoid(-transition_vector)

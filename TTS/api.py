@@ -7,18 +7,68 @@ import warnings
 from pathlib import Path
 from typing import Any
 
+import torch
 from torch import nn
 from trainer.io import get_user_data_dir
 
 from TTS.config import load_config
+from TTS.utils.generic_utils import resolve_device
 from TTS.utils.manage import ModelManager
 from TTS.utils.synthesizer import Synthesizer
 
 logger = logging.getLogger(__name__)
 
+_GPU_REPLACEMENT = "`TTS(...).to('cuda')`"
+_DEFAULT_VC_MODEL = "voice_conversion_models/multilingual/vctk/freevc24"
+
 
 class TTS(nn.Module):
-    """Coqui Python API."""
+    """High-level Python interface to load and run 🐸TTS models.
+
+    Pass a model name from :meth:`list_models` to download and load a released
+    model, or ``model_path`` and ``config_path`` to load a local checkpoint.
+    Models are loaded on the CPU; move them to another device like any PyTorch
+    module, e.g. ``TTS(...).to("cuda")``.
+
+    Example with a multi-speaker model:
+        >>> from TTS.api import TTS
+        >>> tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2")
+        >>> wav = tts.tts("This is a test! This is also a test!!", speaker=tts.speakers[0], language="en")
+        >>> tts.tts_to_file(text="Hello world!", speaker=tts.speakers[0], language="en", file_path="output.wav")
+
+    Example with a single-speaker model:
+        >>> tts = TTS("tts_models/de/thorsten/tacotron2-DDC", progress_bar=False)
+        >>> tts.tts_to_file(text="Ich bin eine Testnachricht.", file_path="output.wav")
+
+    Example loading a model from a path:
+        >>> tts = TTS(model_path="/path/to/checkpoint_100000.pth", config_path="/path/to/config.json")
+        >>> tts.tts_to_file(text="Ich bin eine Testnachricht.", file_path="output.wav")
+
+    Example voice cloning with YourTTS in English, French and Portuguese:
+        >>> tts = TTS("tts_models/multilingual/multi-dataset/your_tts", progress_bar=False).to("cuda")
+        >>> tts.tts_to_file("This is voice cloning.", speaker_wav="my/cloning/audio.wav", language="en", file_path="en.wav")
+        >>> tts.tts_to_file("C'est le clonage de la voix.", speaker_wav="my/cloning/audio.wav", language="fr-fr", file_path="fr.wav")
+        >>> tts.tts_to_file("Isso é clonagem de voz.", speaker_wav="my/cloning/audio.wav", language="pt-br", file_path="pt.wav")
+
+    Example with Fairseq models (uses `ISO 639-3 language codes <https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html>`_):
+        >>> tts = TTS("tts_models/eng/fairseq/vits", progress_bar=False).to("cuda")
+        >>> tts.tts_to_file("This is a test.", file_path="output.wav")
+
+    Args:
+        model_name (str): Name of a released model to load, see :meth:`list_models`.
+            Defaults to ``""``, i.e. no model is loaded.
+        model_path (str | None): Path to a local model checkpoint. Requires ``config_path``.
+        config_path (str | None): Path to the config of the local model.
+        vocoder_name (str | None): Name of a released vocoder to use instead of the model's default vocoder.
+        vocoder_path (str | None): Path to a local vocoder checkpoint.
+        vocoder_config_path (str | None): Path to the config of the local vocoder.
+        encoder_path (str | None): Path to a speaker encoder checkpoint.
+        encoder_config_path (str | None): Path to the speaker encoder config.
+        speakers_file_path (str | None): Path to a JSON file with speaker IDs or embeddings
+            for a local multi-speaker model.
+        progress_bar (bool): Whether to show a progress bar while downloading a model. Defaults to True.
+        gpu (bool): Deprecated, use ``TTS(...).to("cuda")`` instead.
+    """
 
     def __init__(
         self,
@@ -35,45 +85,6 @@ class TTS(nn.Module):
         progress_bar: bool = True,
         gpu: bool = False,
     ) -> None:
-        """🐸TTS python interface that allows to load and use the released models.
-
-        Example with a multi-speaker model:
-            >>> from TTS.api import TTS
-            >>> tts = TTS(TTS.list_models()[0])
-            >>> wav = tts.tts("This is a test! This is also a test!!", speaker=tts.speakers[0], language=tts.languages[0])
-            >>> tts.tts_to_file(text="Hello world!", speaker=tts.speakers[0], language=tts.languages[0], file_path="output.wav")
-
-        Example with a single-speaker model:
-            >>> tts = TTS(model_name="tts_models/de/thorsten/tacotron2-DDC", progress_bar=False)
-            >>> tts.tts_to_file(text="Ich bin eine Testnachricht.", file_path="output.wav")
-
-        Example loading a model from a path:
-            >>> tts = TTS(model_path="/path/to/checkpoint_100000.pth", config_path="/path/to/config.json", progress_bar=False)
-            >>> tts.tts_to_file(text="Ich bin eine Testnachricht.", file_path="output.wav")
-
-        Example voice cloning with YourTTS in English, French and Portuguese:
-            >>> tts = TTS(model_name="tts_models/multilingual/multi-dataset/your_tts", progress_bar=False).to("cuda")
-            >>> tts.tts_to_file("This is voice cloning.", speaker_wav="my/cloning/audio.wav", language="en", file_path="thisisit.wav")
-            >>> tts.tts_to_file("C'est le clonage de la voix.", speaker_wav="my/cloning/audio.wav", language="fr", file_path="thisisit.wav")
-            >>> tts.tts_to_file("Isso é clonagem de voz.", speaker_wav="my/cloning/audio.wav", language="pt", file_path="thisisit.wav")
-
-        Example Fairseq TTS models (uses ISO language codes in https://dl.fbaipublicfiles.com/mms/tts/all-tts-languages.html):
-            >>> tts = TTS(model_name="tts_models/eng/fairseq/vits", progress_bar=False).to("cuda")
-            >>> tts.tts_to_file("This is a test.", file_path="output.wav")
-
-        Args:
-            model_name (str, optional): Model name to load. You can list models by ```tts.models```. Defaults to None.
-            model_path (str, optional): Path to the model checkpoint. Defaults to None.
-            config_path (str, optional): Path to the model config. Defaults to None.
-            vocoder_name (str, optional): Pre-trained vocoder to use. Defaults to None, i.e. using the default vocoder.
-            vocoder_path (str, optional): Path to the vocoder checkpoint. Defaults to None.
-            vocoder_config_path (str, optional): Path to the vocoder config. Defaults to None.
-            encoder_path: Path to speaker encoder checkpoint. Default to None.
-            encoder_config_path: Path to speaker encoder config file. Defaults to None.
-            speakers_file_path: JSON file for multi-speaker model. Defaults to None.
-            progress_bar (bool, optional): Whether to print a progress bar while downloading a model. Defaults to True.
-            gpu (bool, optional): Enable/disable GPU. Defaults to False. DEPRECATED, use TTS(...).to("cuda")
-        """
         super().__init__()
         self.manager = ModelManager(progress_bar=progress_bar)
         self.config = load_config(config_path) if config_path else None
@@ -88,9 +99,6 @@ class TTS(nn.Module):
         self.encoder_config_path = encoder_config_path
         self.speakers_file_path = speakers_file_path
 
-        if gpu:
-            warnings.warn("`gpu` will be deprecated. Please use `tts.to(device)` instead.")
-
         if model_name is not None and len(model_name) > 0:
             if "vocoder_models" in model_name:
                 msg = (
@@ -102,23 +110,39 @@ class TTS(nn.Module):
                 )
                 raise ValueError(msg)
             self.voice_dir = get_user_data_dir("tts") / model_name / "voices"
-            if "tts_models" in model_name:
-                self.load_tts_model_by_name(model_name, vocoder_name, gpu=gpu)
-            elif "voice_conversion_models" in model_name:
-                self.load_vc_model_by_name(model_name, vocoder_name, gpu=gpu)
-            # To allow just TTS("xtts")
-            else:
-                self.load_model_by_name(model_name, vocoder_name, gpu=gpu)
+            self.load_model_by_name(model_name, vocoder_name)
 
         if model_path:
-            self.load_tts_model_by_path(model_path, config_path, gpu=gpu)
+            self.load_tts_model_by_path(model_path, config_path)
+
+        if device := resolve_device(None, use_cuda=gpu, arg_name="gpu", replacement=_GPU_REPLACEMENT):
+            self.to(device)
+
+    def _target_device(self) -> torch.device | None:
+        """Return the device that a newly loaded model should be moved to.
+
+        Models are loaded on CPU. If other models have already been loaded and
+        moved to a device, new ones follow them there.
+        """
+        if (param := next(self.parameters(), None)) is not None:
+            return param.device
+        return None
+
+    def _new_synthesizer(self, **kwargs: Any) -> Synthesizer:
+        """Create a :class:`Synthesizer` on the device of the already loaded models."""
+        synthesizer = Synthesizer(**kwargs)
+        if (device := self._target_device()) is not None:
+            synthesizer.to(device)
+        return synthesizer
 
     @property
     def models(self) -> list[str]:
+        """Names of all released TTS models."""
         return self.manager.list_tts_models()
 
     @property
     def is_multi_speaker(self) -> bool:
+        """Whether the loaded model supports several speakers or voice cloning."""
         if self.synthesizer is not None:
             if self.synthesizer.tts_model.config.supports_cloning:
                 return True
@@ -128,6 +152,7 @@ class TTS(nn.Module):
 
     @property
     def is_multi_lingual(self) -> bool:
+        """Whether the loaded model supports several languages."""
         # Not sure what sets this to None, but applied a fix to prevent crashing.
         if (
             isinstance(self.model_name, str)
@@ -142,6 +167,10 @@ class TTS(nn.Module):
 
     @property
     def speakers(self) -> list[str] | None:
+        """Names of the available speakers, or None for single-speaker models.
+
+        For models that support voice cloning, this includes the cached cloned voices.
+        """
         if not self.is_multi_speaker:
             return None
         speakers = []
@@ -153,101 +182,94 @@ class TTS(nn.Module):
 
     @property
     def languages(self) -> list[str] | None:
+        """Codes of the supported languages, or None for single-language models."""
         if not self.is_multi_lingual:
             return None
         return self.synthesizer.tts_model.language_manager.language_names
 
     @staticmethod
     def list_models() -> list[str]:
+        """Return the names of all released models (TTS, vocoder and voice conversion)."""
         return ModelManager(progress_bar=False).list_models()
 
     def download_model_by_name(
         self, model_name: str, vocoder_name: str | None = None
-    ) -> tuple[Path | None, Path | None, Path | None, Path | None]:
+    ) -> tuple[Path, Path | None, Path | None, Path | None]:
+        """Download a released model and its vocoder, if it needs one.
+
+        Args:
+            model_name (str): Name of the model to download.
+            vocoder_name (str | None): Name of the vocoder to download. Defaults to the model's default vocoder.
+
+        Returns:
+            Paths to the model checkpoint, model config, vocoder checkpoint and vocoder config.
+            The vocoder paths are None if the model doesn't need a separate vocoder.
+        """
         model_path, config_path, model_item = self.manager.download_model(model_name)
-        if model_item.get("default_vocoder") is None:
+        if (default_vocoder := model_item.get("default_vocoder")) is None:
             return model_path, config_path, None, None
         if vocoder_name is None:
-            vocoder_name = model_item["default_vocoder"]
-        vocoder_path, vocoder_config_path = None, None
+            vocoder_name = default_vocoder
         # A local vocoder model will take precedence if already specified in __init__
-        if model_item["model_type"] == "tts_models":
-            vocoder_path = self.vocoder_path
-            vocoder_config_path = self.vocoder_config_path
-        if vocoder_path is None or vocoder_config_path is None:
-            vocoder_path, vocoder_config_path, _ = self.manager.download_model(vocoder_name)
+        if (
+            model_item["model_type"] == "tts_models"
+            and self.vocoder_path is not None
+            and self.vocoder_config_path is not None
+        ):
+            return model_path, config_path, Path(self.vocoder_path), Path(self.vocoder_config_path)
+        vocoder_path, vocoder_config_path, _ = self.manager.download_model(vocoder_name)
         return model_path, config_path, vocoder_path, vocoder_config_path
 
-    def load_model_by_name(self, model_name: str, vocoder_name: str | None = None, *, gpu: bool = False) -> None:
-        """Load one of the 🐸TTS models by name.
+    def load_model_by_name(self, model_name: str, vocoder_name: str | None = None) -> Synthesizer:
+        """Download and load a released TTS or voice conversion model by name.
+
+        TTS models are stored in :attr:`synthesizer`, voice conversion models in
+        :attr:`voice_converter`. Models follow the device of already loaded models.
 
         Args:
-            model_name (str): Model name to load. You can list models by ```tts.models```.
-            gpu (bool, optional): Enable/disable GPU. Some models might be too slow on CPU. Defaults to False.
-        """
-        self.load_tts_model_by_name(model_name, vocoder_name, gpu=gpu)
+            model_name (str): Model name to load. See :meth:`list_models`.
+            vocoder_name (str | None): Name of the vocoder to use instead of the model's default vocoder.
 
-    def load_vc_model_by_name(self, model_name: str, vocoder_name: str | None = None, *, gpu: bool = False) -> None:
-        """Load one of the voice conversion models by name.
-
-        Args:
-            model_name (str): Model name to load. You can list models by ```tts.models```.
-            gpu (bool, optional): Enable/disable GPU. Some models might be too slow on CPU. Defaults to False.
+        Returns:
+            The loaded model.
         """
-        self.model_name = model_name
         model_path, config_path, vocoder_path, vocoder_config_path = self.download_model_by_name(
             model_name, vocoder_name
         )
-        self.voice_converter = Synthesizer(
-            vc_checkpoint=model_path,
-            vc_config=config_path,
-            vocoder_checkpoint=vocoder_path,
-            vocoder_config=vocoder_config_path,
-            voice_dir=self.voice_dir,
-            use_cuda=gpu,
-        )
-
-    def load_tts_model_by_name(self, model_name: str, vocoder_name: str | None = None, *, gpu: bool = False) -> None:
-        """Load one of 🐸TTS models by name.
-
-        Args:
-            model_name (str): Model name to load. You can list models by ```tts.models```.
-            gpu (bool, optional): Enable/disable GPU. Some models might be too slow on CPU. Defaults to False.
-
-        TODO: Add tests
-        """
+        common_args: dict[str, Any] = {
+            "vocoder_checkpoint": vocoder_path,
+            "vocoder_config": vocoder_config_path,
+            "voice_dir": self.voice_dir,
+        }
+        # Model names have the form `<model_type>/<language>/<dataset>/<model>`
+        if model_name.startswith("voice_conversion_models/"):
+            self.voice_converter = self._new_synthesizer(vc_checkpoint=model_path, vc_config=config_path, **common_args)
+            return self.voice_converter
         self.model_name = model_name
-
-        model_path, config_path, vocoder_path, vocoder_config_path = self.download_model_by_name(
-            model_name, vocoder_name
-        )
-
-        # init synthesizer
-        # None values are fetch from the model
-        self.synthesizer = Synthesizer(
+        self.synthesizer = self._new_synthesizer(
             tts_checkpoint=model_path,
             tts_config_path=config_path,
-            tts_speakers_file=None,
-            vocoder_checkpoint=vocoder_path,
-            vocoder_config=vocoder_config_path,
             encoder_checkpoint=self.encoder_path,
             encoder_config=self.encoder_config_path,
-            voice_dir=self.voice_dir,
-            use_cuda=gpu,
+            **common_args,
         )
+        return self.synthesizer
 
-    def load_tts_model_by_path(self, model_path: str, config_path: str, *, gpu: bool = False) -> None:
-        """Load a model from a path.
+    def load_tts_model_by_path(
+        self, model_path: str | os.PathLike[Any], config_path: str | os.PathLike[Any] | None
+    ) -> Synthesizer:
+        """Load a TTS model from a path.
+
+        The vocoder, speaker encoder and speakers file passed to the constructor are used.
 
         Args:
-            model_path (str): Path to the model checkpoint.
-            config_path (str): Path to the model config.
-            vocoder_path (str, optional): Path to the vocoder checkpoint. Defaults to None.
-            vocoder_config (str, optional): Path to the vocoder config. Defaults to None.
-            gpu (bool, optional): Enable/disable GPU. Some models might be too slow on CPU. Defaults to False.
-        """
+            model_path (str | os.PathLike): Path to the model checkpoint.
+            config_path (str | os.PathLike | None): Path to the model config.
 
-        self.synthesizer = Synthesizer(
+        Returns:
+            The loaded model.
+        """
+        self.synthesizer = self._new_synthesizer(
             tts_checkpoint=model_path,
             tts_config_path=config_path,
             tts_speakers_file=self.speakers_file_path,
@@ -255,16 +277,19 @@ class TTS(nn.Module):
             vocoder_config=self.vocoder_config_path,
             encoder_checkpoint=self.encoder_path,
             encoder_config=self.encoder_config_path,
-            use_cuda=gpu,
         )
         self.voice_dir = self.synthesizer.voice_dir
+        return self.synthesizer
+
+    def _get_voice_converter(self) -> Synthesizer:
+        """Return the loaded voice conversion model, loading the default one if needed."""
+        return self.voice_converter or self.load_model_by_name(_DEFAULT_VC_MODEL)
 
     def _check_arguments(
         self,
         speaker: str | None = None,
         language: str | None = None,
         speaker_wav: str | os.PathLike[Any] | list[str | os.PathLike[Any]] | None = None,
-        emotion: str | None = None,
         **kwargs,
     ) -> None:
         """Check if the arguments are valid for the model."""
@@ -275,8 +300,6 @@ class TTS(nn.Module):
             raise ValueError("Model is not multi-speaker but `speaker` is provided.")
         if not self.is_multi_lingual and language is not None:
             raise ValueError("Model is not multi-lingual but `language` is provided.")
-        if emotion is not None:
-            raise ValueError("Emotion can only be used with Coqui Studio models. Which is discontinued.")
 
     def tts(
         self,
@@ -284,7 +307,6 @@ class TTS(nn.Module):
         speaker: str | None = None,
         language: str | None = None,
         speaker_wav: str | os.PathLike[Any] | list[str | os.PathLike[Any]] | None = None,
-        emotion: str | None = None,
         split_sentences: bool = True,
         **kwargs,
     ):
@@ -296,24 +318,28 @@ class TTS(nn.Module):
             speaker (str, optional):
                 Speaker name for multi-speaker. You can check whether loaded model is multi-speaker by
                 `tts.is_multi_speaker` and list speakers by `tts.speakers`. Defaults to None.
-            language (str): Language of the text. If None, the default language of the speaker is used. Language is only
-                supported by `XTTS` model.
+            language (str, optional):
+                Language code for multi-lingual models. You can check whether loaded model is multi-lingual
+                `tts.is_multi_lingual` and list available languages by `tts.languages`. Defaults to None.
             speaker_wav (str, optional):
                 Path to a reference wav file to use for voice cloning with supporting models like YourTTS.
                 Defaults to None.
-            emotion (str, optional):
-                Emotion to use for 🐸Coqui Studio models. If None, Studio models use "Neutral". Defaults to None.
             split_sentences (bool, optional):
                 Split text into sentences, synthesize them separately and concatenate the file audio.
                 Setting it False uses more VRAM and possibly hit model specific text length or VRAM limits. Only
                 applicable to the 🐸TTS models. Defaults to True.
             **kwargs (optional):
-                Additional arguments for the model.
+                Additional arguments for the model. Pass ``return_dict=True`` to get a dictionary
+                with the waveform, the text and sentence timestamps instead, see
+                :meth:`TTS.utils.synthesizer.Synthesizer.tts`.
+
+        Returns:
+            The waveform as a list of samples.
         """
         if self.synthesizer is None:
             msg = "The selected model does not support speech synthesis."
             raise RuntimeError(msg)
-        self._check_arguments(speaker=speaker, language=language, speaker_wav=speaker_wav, emotion=emotion, **kwargs)
+        self._check_arguments(speaker=speaker, language=language, speaker_wav=speaker_wav, **kwargs)
         wav = self.synthesizer.tts(
             text=text,
             speaker_name=speaker,
@@ -330,7 +356,6 @@ class TTS(nn.Module):
         speaker: str | None = None,
         language: str | None = None,
         speaker_wav: str | os.PathLike[Any] | list[str | os.PathLike[Any]] | None = None,
-        emotion: str | None = None,
         pipe_out=None,
         file_path: str = "output.wav",
         split_sentences: bool = True,
@@ -350,8 +375,6 @@ class TTS(nn.Module):
             speaker_wav (str, optional):
                 Path to a reference wav file to use for voice cloning with supporting models like YourTTS.
                 Defaults to None.
-            emotion (str, optional):
-                Emotion to use for 🐸Coqui Studio models. Defaults to "Neutral".
             pipe_out (BytesIO, optional):
                 Flag to stdout the generated TTS wav file for shell pipe.
             file_path (str, optional):
@@ -457,7 +480,12 @@ class TTS(nn.Module):
                 Additional arguments for the model.
         """
         wav = self.voice_conversion(
-            source_wav=source_wav, target_wav=target_wav, speaker=speaker, voice_dir=voice_dir, **kwargs
+            source_wav=source_wav,
+            target_wav=target_wav,
+            speaker=speaker,
+            voice_dir=voice_dir,
+            source_speaker=source_speaker,
+            **kwargs,
         )
         if self.voice_converter is not None:
             self.voice_converter.save_wav(wav=wav, path=file_path, pipe_out=pipe_out)
@@ -503,14 +531,13 @@ class TTS(nn.Module):
                 "This TTS model directly supports voice cloning, for better quality call it with "
                 "tts/tts_to_file(..., speaker_wav=...) instead."
             )
-        with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as fp:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp_dir:
             # Lazy code... save it to a temp file to resample it while reading it for VC
+            tts_wav = str(Path(tmp_dir) / "tts.wav")
             self.tts_to_file(
-                text=text, speaker=speaker, language=language, file_path=fp.name, split_sentences=split_sentences
+                text=text, speaker=speaker, language=language, file_path=tts_wav, split_sentences=split_sentences
             )
-        if self.voice_converter is None:
-            self.load_vc_model_by_name("voice_conversion_models/multilingual/vctk/freevc24")
-        wav = self.voice_converter.voice_conversion(source_wav=fp.name, target_wav=speaker_wav)
+            wav = self._get_voice_converter().voice_conversion(source_wav=tts_wav, target_wav=speaker_wav)
         return wav
 
     def tts_with_vc_to_file(
@@ -552,5 +579,5 @@ class TTS(nn.Module):
         wav = self.tts_with_vc(
             text=text, language=language, speaker_wav=speaker_wav, speaker=speaker, split_sentences=split_sentences
         )
-        self.voice_converter.save_wav(wav=wav, path=file_path, pipe_out=pipe_out)
+        self._get_voice_converter().save_wav(wav=wav, path=file_path, pipe_out=pipe_out)
         return file_path

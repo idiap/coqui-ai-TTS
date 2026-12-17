@@ -53,14 +53,14 @@ You can check all supported languages with the following command:
 
 ```console
  tts --model_name tts_models/multilingual/multi-dataset/xtts_v2 \
-    --list_language_idx
+    --list_language_idxs
 ```
 
 You can check all available Coqui speakers with the following command:
 
 ```console
 >>> tts --model_name tts_models/multilingual/multi-dataset/xtts_v2 \
-        --list_speaker_idx
+        --list_speaker_idxs
 ['Claribel Dervla', 'Daisy Studious', 'Gracie Wise', 'Tammie Ema', 'Alison Dietlinde', 'Ana Florence', 'Annmarie Nele', 'Asya Anara', 'Brenda Stern', 'Gitta Nikolina', 'Henriette Usha', 'Sofia Hellen', 'Tammy Grit', 'Tanja Adelina', 'Vjollca Johnnie', 'Andrew Chipper', 'Badr Odhiambo', 'Dionisio Schuyler', 'Royston Min', 'Viktor Eka', 'Abrahan Mack', 'Adde Michal', 'Baldur Sanjin', 'Craig Gutsy', 'Damien Black', 'Gilberto Mathias', 'Ilkin Urbano', 'Kazuhiko Atallah', 'Ludvig Milivoj', 'Suad Qasim', 'Torcull Diarmuid', 'Viktor Menelaos', 'Zacharie Aimilios', 'Nova Hogarth', 'Maja Ruoho', 'Uta Obando', 'Lidiya Szekeres', 'Chandra MacFarland', 'Szofi Granger', 'Camilla Holmström', 'Lilya Stainthorpe', 'Zofija Kendrick', 'Narelle Moon', 'Barbora MacLean', 'Alexandra Hisakawa', 'Alma María', 'Rosemary Okafor', 'Ige Behringer', 'Filip Traverse', 'Damjan Chapman', 'Wulf Carlevaro', 'Aaron Dreschner', 'Kumar Dahl', 'Eugenio Mataracı', 'Ferran Simen', 'Xavier Hayasaka', 'Luis Moray', 'Marcos Rudaski']
 ```
 
@@ -72,7 +72,7 @@ You can do inference using one of the available speakers using the following com
      --text "It took me quite a long time to develop a voice, and now that I have it I'm not going to be silent." \
      --speaker_idx "Ana Florence" \
      --language_idx en \
-     --use_cuda
+     --device cuda
 ```
 
 #### Clone a voice
@@ -90,7 +90,7 @@ You can clone a speaker voice using a single or multiple references:
      --text "Bugün okula gitmek istemiyorum." \
      --speaker_wav /path/to/target/speaker.wav \
      --language_idx tr \
-     --use_cuda
+     --device cuda
 ```
 
 ##### Multiple references
@@ -99,7 +99,7 @@ You can clone a speaker voice using a single or multiple references:
      --text "Bugün okula gitmek istemiyorum." \
      --speaker_wav /path/to/target/speaker.wav /path/to/target/speaker_2.wav /path/to/target/speaker_3.wav \
      --language_idx tr \
-     --use_cuda
+     --device cuda
 ```
 or for all wav files in a directory you can use:
 
@@ -108,7 +108,7 @@ or for all wav files in a directory you can use:
      --text "Bugün okula gitmek istemiyorum." \
      --speaker_wav /path/to/target/*.wav \
      --language_idx tr \
-     --use_cuda
+     --device cuda
 ```
 
 ### 🐸TTS API
@@ -123,15 +123,17 @@ You can optionally disable sentence splitting for better coherence but more VRAM
 
 ```python
 from TTS.api import TTS
+
 tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to("cuda")
 
 # generate speech by cloning a voice using default settings
-tts.tts_to_file(text="It took me quite a long time to develop a voice, and now that I have it I'm not going to be silent.",
-                file_path="output.wav",
-                speaker_wav=["/path/to/target/speaker.wav"],
-                language="en",
-                split_sentences=True
-                )
+tts.tts_to_file(
+    text="It took me quite a long time to develop a voice, and now that I have it I'm not going to be silent.",
+    file_path="output.wav",
+    speaker_wav=["/path/to/target/speaker.wav"],
+    language="en",
+    split_sentences=True,
+)
 ```
 
 ##### Multiple references
@@ -153,10 +155,12 @@ tts = TTS("xtts_v2.0.2").to("cuda")
 tts = TTS("xtts").to("cuda")
 
 # generate speech by cloning a voice using default settings
-tts.tts_to_file(text="It took me quite a long time to develop a voice, and now that I have it I'm not going to be silent.",
-                file_path="output.wav",
-                speaker_wav=["/path/to/target/speaker.wav", "/path/to/target/speaker_2.wav", "/path/to/target/speaker_3.wav"],
-                language="en")
+tts.tts_to_file(
+    text="It took me quite a long time to develop a voice, and now that I have it I'm not going to be silent.",
+    file_path="output.wav",
+    speaker_wav=["/path/to/target/speaker.wav", "/path/to/target/speaker_2.wav", "/path/to/target/speaker_3.wav"],
+    language="en",
+)
 ```
 
 #### Coqui speakers
@@ -165,15 +169,16 @@ You can do inference using one of the available speakers using the following cod
 
 ```python
 from TTS.api import TTS
+
 tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to("cuda")
 
 # generate speech by cloning a voice using default settings
 tts.tts_to_file(
-  text="It took me quite a long time to develop a voice, and now that I have it I'm not going to be silent.",
-  file_path="output.wav",
-  speaker="Ana Florence",
-  language="en",
-  split_sentences=True
+    text="It took me quite a long time to develop a voice, and now that I have it I'm not going to be silent.",
+    file_path="output.wav",
+    speaker="Ana Florence",
+    language="en",
+    split_sentences=True,
 )
 ```
 
@@ -181,8 +186,6 @@ tts.tts_to_file(
 ### 🐸TTS Model API
 
 To use the model API, you need to download the model files and pass config and model file paths manually.
-
-### Manual Inference
 
 If you want to be able to `load_checkpoint` with `use_deepspeed=True` and **enjoy the speedup**, you need to install deepspeed first.
 
@@ -205,14 +208,13 @@ pip install deepspeed
 - `top_k`: Lower values mean the decoder produces more "likely" (aka boring) outputs. Defaults to 50.
 - `top_p`: Lower values mean the decoder produces more "likely" (aka boring) outputs. Defaults to 0.8.
 - `speed`: The speed rate of the generated audio. Defaults to 1.0. (can produce artifacts if far from 1.0)
-- `enable_text_splitting`: Whether to split the text into sentences and generate audio for each sentence. It allows you to have infinite input length but might loose important context between sentences. Defaults to False.
+- `enable_text_splitting`: Whether to split the text into sentences and generate audio for each sentence. It allows you to have infinite input length but might lose important context between sentences. Defaults to False.
 
 
 #### Inference
 
 
 ```python
-import os
 import torch
 import torchaudio
 from TTS.tts.configs.xtts_config import XttsConfig
@@ -234,7 +236,7 @@ out = model.inference(
     "en",
     gpt_cond_latent,
     speaker_embedding,
-    temperature=0.7, # Add custom parameters here
+    temperature=0.7,  # Add custom parameters here
 )
 torchaudio.save("xtts.wav", torch.tensor(out["wav"]).unsqueeze(0), 24000)
 ```
@@ -252,7 +254,6 @@ Streaming inference is typically slower than regular inference, but it allows to
 
 
 ```python
-import os
 import time
 import torch
 import torchaudio
@@ -275,16 +276,16 @@ chunks = model.inference_stream(
     "It took me quite a long time to develop a voice and now that I have it I am not going to be silent.",
     "en",
     gpt_cond_latent,
-    speaker_embedding
+    speaker_embedding,
 )
 
-wav_chuncks = []
+wav_chunks = []
 for i, chunk in enumerate(chunks):
     if i == 0:
-        print(f"Time to first chunck: {time.time() - t0}")
+        print(f"Time to first chunk: {time.time() - t0}")
     print(f"Received chunk {i} of audio length {chunk.shape[-1]}")
-    wav_chuncks.append(chunk)
-wav = torch.cat(wav_chuncks, dim=0)
+    wav_chunks.append(chunk)
+wav = torch.cat(wav_chunks, dim=0)
 torchaudio.save("xtts_streaming.wav", wav.squeeze().unsqueeze(0).cpu(), 24000)
 ```
 
@@ -314,9 +315,9 @@ The Colab Notebook is available [here](https://colab.research.google.com/github/
 
 To learn how to use this Colab Notebook please check the [XTTS fine-tuning video](https://www.youtube.com/watch?v=8tpDiiouGxc).
 
-If you are not able to acess the video you need to follow the steps:
+If you are not able to access the video you need to follow the steps:
 
-1. Open the Colab notebook and start the demo by runining the first two cells (ignore pip install errors in the first one).
+1. Open the Colab notebook and start the demo by running the first two cells (ignore pip install errors in the first one).
 2. Click on the link "Running on public URL:" on the second cell output.
 3. On the first Tab (1 - Data processing) you need to select the audio file or files, wait for upload, and then click on the button "Step 1 - Create dataset" and then wait until the dataset processing is done.
 4. Soon as the dataset processing is done you need to go to the second Tab (2 - Fine-tuning XTTS Encoder) and press the button "Step 2 - Run the training" and then wait until the training is finished. Note that it can take up to 40 minutes.
@@ -344,25 +345,25 @@ If you are not able to access the video, here is what you need to do:
 
 ### Advanced training
 
-A recipe for `XTTS_v2` GPT encoder training using `LJSpeech` dataset is available at https://github.com/coqui-ai/TTS/tree/dev/recipes/ljspeech/xtts_v1/train_gpt_xtts.py
+A recipe for `XTTS_v2` GPT encoder training using `LJSpeech` dataset is available at
+[`recipes/ljspeech/xtts_v2/train_gpt_xtts.py`](https://github.com/idiap/coqui-ai-TTS/blob/dev/recipes/ljspeech/xtts_v2/train_gpt_xtts.py).
 
-You need to change the fields of the `BaseDatasetConfig` to match your dataset and then update `GPTArgs` and `GPTTrainerConfig` fields as you need. By default, it will use the same parameters that XTTS v1.1 model was trained with. To speed up the model convergence, as default, it will also download the XTTS v1.1 checkpoint and load it.
+You need to change the fields of the `BaseDatasetConfig` to match your dataset and then update `GPTArgs` and `GPTTrainerConfig` fields as you need. By default, it will use the same parameters that the XTTS v2.0 model was trained with. To speed up the model convergence, as default, it will also download the XTTS v2.0 checkpoint and load it.
 
-After training you can do inference following the code bellow.
+After training you can do inference following the code below.
 
 ```python
-import os
 import torch
 import torchaudio
 from TTS.tts.configs.xtts_config import XttsConfig
 from TTS.tts.models.xtts import Xtts
 
 # Add here the xtts_config path
-CONFIG_PATH = "recipes/ljspeech/xtts_v1/run/training/GPT_XTTS_LJSpeech_FT-October-23-2023_10+36AM-653f2e75/config.json"
+CONFIG_PATH = "recipes/ljspeech/xtts_v2/run/training/GPT_XTTS_v2.0_LJSpeech_FT-<date>-<id>/config.json"
 # Add here the vocab file that you have used to train the model
-TOKENIZER_PATH = "recipes/ljspeech/xtts_v1/run/training/XTTS_v2_original_model_files/vocab.json"
+TOKENIZER_PATH = "recipes/ljspeech/xtts_v2/run/training/XTTS_v2.0_original_model_files/vocab.json"
 # Add here the checkpoint that you want to do inference with
-XTTS_CHECKPOINT = "recipes/ljspeech/xtts_v1/run/training/GPT_XTTS_LJSpeech_FT/best_model.pth"
+XTTS_CHECKPOINT = "recipes/ljspeech/xtts_v2/run/training/GPT_XTTS_v2.0_LJSpeech_FT-<date>-<id>/best_model.pth"
 # Add here the speaker reference
 SPEAKER_REFERENCE = "LjSpeech_reference.wav"
 
@@ -385,7 +386,7 @@ out = model.inference(
     "en",
     gpt_cond_latent,
     speaker_embedding,
-    temperature=0.7, # Add custom parameters here
+    temperature=0.7,  # Add custom parameters here
 )
 torchaudio.save(OUTPUT_WAV_PATH, torch.tensor(out["wav"]).unsqueeze(0), 24000)
 ```

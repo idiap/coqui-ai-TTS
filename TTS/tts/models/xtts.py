@@ -149,7 +149,6 @@ class Xtts(BaseTTS):
         super().__init__(config)
         self.mel_stats_path = None
         self.gpt_checkpoint = self.args.gpt_checkpoint
-        self.decoder_checkpoint = self.args.decoder_checkpoint  # TODO: check if this is even needed
         self.gpt_batch_size = self.args.gpt_batch_size
 
         self.gpt = None
@@ -196,7 +195,7 @@ class Xtts(BaseTTS):
         """Compute the conditioning latents for the GPT model from the given audio.
 
         Args:
-            audio (tensor): audio tensor.
+            audio (torch.Tensor): audio tensor.
             sr (int): Sample rate of the audio.
             length (int): Length of the audio in seconds. If < 0, use the whole audio. Defaults to 30.
             chunk_length (int): Length of the audio chunks in seconds. When `length == chunk_length`, the whole audio
@@ -459,7 +458,9 @@ class Xtts(BaseTTS):
         wavs = []
         gpt_latents_list = []
         for sent in text:
-            sent = sent.strip().lower()
+            # no str.lower() here: the tokenizer's cleaners lowercase per language, and
+            # str.lower() maps Turkish "I" to "i" (should be "ı") and "İ" to "i" + U+0307
+            sent = sent.strip()
             text_tokens = torch.IntTensor(self.tokenizer.encode(sent, lang=language)).unsqueeze(0).to(self.device)
 
             assert text_tokens.shape[-1] < self.args.gpt_max_text_tokens, (
@@ -567,7 +568,9 @@ class Xtts(BaseTTS):
             text = [text]
 
         for sent in text:
-            sent = sent.strip().lower()
+            # no str.lower() here: the tokenizer's cleaners lowercase per language, and
+            # str.lower() maps Turkish "I" to "i" (should be "ı") and "İ" to "i" + U+0307
+            sent = sent.strip()
             text_tokens = torch.IntTensor(self.tokenizer.encode(sent, lang=language)).unsqueeze(0).to(self.device)
 
             assert text_tokens.shape[-1] < self.args.gpt_max_text_tokens, (
