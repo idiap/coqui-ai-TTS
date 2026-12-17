@@ -497,6 +497,13 @@ _time_en_re = re.compile(
 # A minus sign directly in front of a number, e.g. -5 (but not 555-1234 or covid-19)
 _negative_en_re = re.compile(r"(?<![\w-])-(?=\d)")
 
+# Eastern Arabic (U+0660..) and Persian (U+06F0..) digits with the Arabic decimal and
+# thousands separators. The number regexes below only match ASCII digits, so Arabic
+# text written with these digits would reach the model unexpanded.
+_ascii_digits_table = str.maketrans(
+    {chr(base + i): str(i) for base in (0x0660, 0x06F0) for i in range(10)} | {"\u066b": ".", "\u066c": None}
+)
+
 _comma_number_re = re.compile(r"\b\d{1,3}(,\d{3})*(\.\d+)?\b")
 _dot_number_re = re.compile(r"\b\d{1,3}(.\d{3})*(\,\d+)?\b")
 _decimal_number_re = re.compile(r"([0-9]+[.,][0-9]+)")
@@ -592,6 +599,7 @@ def expand_numbers_multilingual(text, lang="en"):
     if lang == "zh":
         text = zh_num2words()(text)
     else:
+        text = text.translate(_ascii_digits_table)
         if lang == "en":
             text = re.sub(_time_en_re, _expand_time_en, text)
             text = re.sub(_negative_en_re, "minus ", text)
