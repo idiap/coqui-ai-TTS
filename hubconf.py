@@ -1,6 +1,6 @@
 dependencies = [
     "torch",
-    "pysbd",
+    "yasbd",
     "gruut",
     "anyascii",
     "pypinyin",

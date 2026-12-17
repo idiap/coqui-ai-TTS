@@ -72,7 +72,7 @@ dependencies = [
     "packaging>=23.1",
     "typing_extensions>=4.13",
     # Inference
-    "pysbd>=0.3.4",
+    "yasbd-lib>=1.1.1,<2.0",
     # Training
     "matplotlib>=3.9.0",
     # Coqui stack
@@ -203,6 +203,9 @@ dev = [
 test = [
     "coverage[toml]>=7",
     "pytest>=9",
+    # Optional sentence splitter backends
+    "pysbd>=0.3.4",
+    "sentencex>=1.0.39",
 ]
 # Dependencies for building the documentation
 docs = [

@@ -7,7 +7,6 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
-import pysbd
 import torch
 from torch import nn
 
@@ -19,6 +18,7 @@ from TTS.tts.utils.languages import normalize_language
 from TTS.utils.audio import AudioProcessor
 from TTS.utils.audio.numpy_transforms import save_wav
 from TTS.utils.generic_utils import optional_to_str, resolve_device
+from TTS.utils.sentence_splitters import SENTENCE_SPLITTERS, BaseSentenceSplitter
 from TTS.vc.configs.openvoice_config import OpenVoiceConfig
 from TTS.vc.models import setup_model as setup_vc_model
 from TTS.vc.models.openvoice import OpenVoice
@@ -54,12 +54,13 @@ class Synthesizer(nn.Module):
         vc_config: str | os.PathLike[Any] | None = None,
         voice_dir: str | os.PathLike[Any] | None = None,
         use_cuda: bool = False,
+        sentence_splitter: str | type[BaseSentenceSplitter] = "yasbd",
     ) -> None:
         """General 🐸 TTS interface for inference.
 
         It takes a TTS and a vocoder model and synthesizes speech from the provided text.
 
-        The text is divided into a list of sentences using `pysbd` and synthesizes
+        The text is divided into a list of sentences and synthesizes
         speech on each sentence separately.
 
         If you have certain special characters in your text, you need to handle
@@ -77,6 +78,9 @@ class Synthesizer(nn.Module):
             vc_checkpoint (str, optional): path to the voice conversion model file. Defaults to `""`,
             vc_config (str, optional): path to the voice conversion config file. Defaults to `""`,
             use_cuda (bool, optional): DEPRECATED, use `synthesizer.to("cuda")` instead.
+            sentence_splitter (str | type[BaseSentenceSplitter], optional): sentence splitter backend
+                (`"yasbd"`, `"pysbd"`, `"sentencex"`) or a `BaseSentenceSplitter` subclass,
+                which is instantiated once per model language. Defaults to `"yasbd"`.
 
         """
         super().__init__()
@@ -117,24 +121,32 @@ class Synthesizer(nn.Module):
             msg = "Need to initialize a TTS or VC model via tts_checkpoint/vc_checkpoint"
             raise RuntimeError(msg)
         self.voice_dir = Path(voice_dir) if voice_dir is not None else checkpoint_dir / "voices"
-        self._set_segmenters()
+        self.sentence_splitter = sentence_splitter
 
         if device := resolve_device(None, use_cuda=use_cuda, replacement="`Synthesizer(...).to('cuda')`"):
             self.to(device)
 
-    def _set_segmenters(self) -> None:
-        """Set the sentence segmenters for the model's languages."""
+    @property
+    def sentence_splitter(self) -> str | type[BaseSentenceSplitter]:
+        return self._sentence_splitter
+
+    @sentence_splitter.setter
+    def sentence_splitter(self, value: str | type[BaseSentenceSplitter]) -> None:
+        if isinstance(value, str) and value in SENTENCE_SPLITTERS:
+            splitter_cls = SENTENCE_SPLITTERS[value]
+        elif isinstance(value, type) and issubclass(value, BaseSentenceSplitter):
+            splitter_cls = value
+        else:
+            msg = f"Unsupported sentence splitter: {value!r}"
+            raise ValueError(msg)
+        splitters: dict[str, BaseSentenceSplitter] = {}
         if self.tts_model is not None:
-            self.segmenter = {}
             for language in self.tts_model.language_manager.language_names:
-                seg_language = normalize_language(language)
-                if seg_language not in pysbd.languages.LANGUAGE_CODES:
-                    logger.info(
-                        "Language `%s` not supported by pySBD, using English for sentence splitting.", seg_language
-                    )
-                    seg_language = "en"
-                self.segmenter[language] = pysbd.Segmenter(language=seg_language, clean=True)
-            logger.info("Segmenters initialized for: %s", self.segmenter.keys())
+                splitters[language] = splitter_cls(normalize_language(language) or "en")
+            logger.info("Sentence splitter initialized: %s", value)
+        # Only update once all splitters were created, so that errors leave the previous ones intact
+        self.splitters = splitters
+        self._sentence_splitter = value
 
     def _load_vc(self, vc_checkpoint: str, vc_config_path: str) -> None:
         """Load the voice conversion model.
@@ -275,7 +287,7 @@ class Synthesizer(nn.Module):
         if language is None:
             language = self.tts_model.language_manager.language_names[0]
         logger.info("Splitting into sentences (language: %s).", language)
-        return self.segmenter[language].segment(text)
+        return self.splitters[language].segment(text)
 
     def save_wav(self, wav: list[int] | torch.Tensor | np.ndarray, path: str, pipe_out=None) -> None:
         """Save the waveform as a file.
