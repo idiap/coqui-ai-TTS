@@ -22,7 +22,7 @@ def normalize_numbers(text: str) -> str:
     text = re.sub(r"€\s*(\d+(?:[.,]\d+)?)", r"\1 euro", text)
     text = re.sub(r"(\d+(?:[.,]\d+)?)\s*€", r"\1 euro", text)
     text = re.sub(r"(\d+(?:[.,]\d+)?)\s*°C\b", r"\1 gradi celsius", text, flags=re.IGNORECASE)
-    text = re.sub(r"(\d+(?:[.,]\d+)?)\s*°\b", r"\1 gradi", text)
+    text = re.sub(r"(\d+(?:[.,]\d+)?)\s*°(?!\w)", r"\1 gradi", text)
 
     # Convert decimal separators between digits to spoken form.
     # Order matters: after removing thousands dots, remaining dot between digits is likely decimal.
