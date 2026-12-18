@@ -274,8 +274,9 @@ tts = TTS("tts_models/en/ljspeech/vits", sentence_splitter="pysbd")
 tts = TTS("tts_models/en/ljspeech/vits", sentence_splitter="sentencex")
 ```
 
-[`pysbd`](https://github.com/nipunsadvilkar/pySBD) and [`sentencex`](https://github.com/wikimedia/sentencex) are optional dependencies. Install them with
-`pip install pysbd` or `pip install sentencex` before selecting them.
+[`pysbd`](https://github.com/nipunsadvilkar/pySBD), [`sentencex`](https://github.com/wikimedia/sentencex) and
+[`spacy`](https://github.com/explosion/spaCy) are optional dependencies. Install them, e.g. with
+`pip install pysbd`, before selecting them. For Japanese, `spacy` requires `pip install spacy[ja]`.
 
 You can also pass a `BaseSentenceSplitter` subclass. It is instantiated once
 per model language with that language code, and its `segment(text)` method
@@ -457,7 +458,7 @@ You can either use your trained model or choose a model from the provided list.
       --out_path output/path/speech.wav
   ```
 
-  Supported values are `yasbd` (default), [`pysbd`](https://github.com/nipunsadvilkar/pySBD), and [`sentencex`](https://github.com/wikimedia/sentencex).
+  Supported values are `yasbd` (default), [`pysbd`](https://github.com/nipunsadvilkar/pySBD), [`sentencex`](https://github.com/wikimedia/sentencex), and [`spacy`](https://github.com/explosion/spaCy).
 
 #### Multi-speaker models
 

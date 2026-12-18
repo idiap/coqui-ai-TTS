@@ -52,8 +52,9 @@ synth = Synthesizer(tts_checkpoint=model_path, tts_config_path=config_path, sent
 synth.sentence_splitter = "sentencex"
 ```
 
-The built-in backends are `yasbd`, [`pysbd`](https://github.com/nipunsadvilkar/pySBD), and [`sentencex`](https://github.com/wikimedia/sentencex). `pysbd` and
-`sentencex` are optional dependencies and must be installed separately.
+The built-in backends are `yasbd`, [`pysbd`](https://github.com/nipunsadvilkar/pySBD), [`sentencex`](https://github.com/wikimedia/sentencex), and [`spacy`](https://github.com/explosion/spaCy).
+All except `yasbd` are optional dependencies and must be installed separately
+(for Japanese, `spacy` requires `pip install spacy[ja]`).
 
 For a custom splitter, pass a `BaseSentenceSplitter` subclass. It is
 instantiated once per model language with that language code; `segment(text)`

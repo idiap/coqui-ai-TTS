@@ -79,7 +79,7 @@ class Synthesizer(nn.Module):
             vc_config (str, optional): path to the voice conversion config file. Defaults to `""`,
             use_cuda (bool, optional): DEPRECATED, use `synthesizer.to("cuda")` instead.
             sentence_splitter (str | type[BaseSentenceSplitter], optional): sentence splitter backend
-                (`"yasbd"`, `"pysbd"`, `"sentencex"`) or a `BaseSentenceSplitter` subclass,
+                (`"yasbd"`, `"pysbd"`, `"sentencex"`, `"spacy"`) or a `BaseSentenceSplitter` subclass,
                 which is instantiated once per model language. Defaults to `"yasbd"`.
 
         """

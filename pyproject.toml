@@ -206,6 +206,7 @@ test = [
     # Optional sentence splitter backends
     "pysbd>=0.3.4",
     "sentencex>=1.0.39",
+    "spacy>=3.8.13",
 ]
 # Dependencies for building the documentation
 docs = [

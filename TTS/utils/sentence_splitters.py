@@ -78,8 +78,32 @@ class SentencexSentenceSplitter(BaseSentenceSplitter):
         return [s for sentence in sentences if (s := _collapse_whitespace(sentence))]
 
 
+class SpacySentenceSplitter(BaseSentenceSplitter):
+    """Sentence splitter using spaCy's rule-based sentencizer (optional dependency)."""
+
+    # Languages with their own punctuation or tokenization, for most others English does the job.
+    # Korean is not included because its tokenizer requires a system installation of MeCab.
+    _LANGUAGES = ("ar", "en", "es", "hi", "ja", "zh")
+
+    def __init__(self, language: str) -> None:
+        super().__init__(language)
+        if language not in self._LANGUAGES:
+            logger.info("Using English for sentence splitting with spaCy instead of language `%s`.", language)
+            language = "en"
+        with optional_import("Sentence splitter 'spacy'", "spacy[ja]" if language == "ja" else "spacy"):
+            import spacy
+
+            # Loads language-specific dependencies
+            self._nlp = spacy.blank(language)
+        self._nlp.add_pipe("sentencizer")
+
+    def segment(self, text: str) -> list[str]:
+        return [s for sentence in self._nlp(text).sents if (s := _collapse_whitespace(sentence.text))]
+
+
 SENTENCE_SPLITTERS: dict[str, type[BaseSentenceSplitter]] = {
     "yasbd": YasbdSentenceSplitter,
     "pysbd": PysbdSentenceSplitter,
     "sentencex": SentencexSentenceSplitter,
+    "spacy": SpacySentenceSplitter,
 }

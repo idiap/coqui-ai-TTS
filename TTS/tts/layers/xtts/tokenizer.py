@@ -15,33 +15,9 @@ from tokenizers import Tokenizer
 from TTS.tts.layers.xtts.zh_num2words import TextNorm as zh_num2words
 from TTS.tts.utils.text.cleaners import collapse_whitespace, lowercase
 from TTS.utils.import_utils import optional_import
+from TTS.utils.sentence_splitters import YasbdSentenceSplitter
 
 logger = logging.getLogger(__name__)
-
-
-def get_spacy_lang(lang):
-    """Return Spacy language used for sentence splitting."""
-    with optional_import("enable_text_splitting=True", "spacy[ja]"):
-        from spacy.lang.ar import Arabic
-        from spacy.lang.en import English
-        from spacy.lang.es import Spanish
-        from spacy.lang.hi import Hindi
-        from spacy.lang.ja import Japanese
-        from spacy.lang.zh import Chinese
-
-    if lang == "zh":
-        return Chinese()
-    elif lang == "ja":
-        return Japanese()
-    elif lang == "ar":
-        return Arabic()
-    elif lang == "es":
-        return Spanish()
-    elif lang == "hi":
-        return Hindi()
-    else:
-        # For most languages, English does the job
-        return English()
 
 
 def split_sentence(text, lang, text_split_length=250):
@@ -49,27 +25,26 @@ def split_sentence(text, lang, text_split_length=250):
     text_splits = []
     if text_split_length is not None and len(text) >= text_split_length:
         text_splits.append("")
-        nlp = get_spacy_lang(lang)
-        nlp.add_pipe("sentencizer")
-        doc = nlp(text)
-        for sentence in doc.sents:
-            if len(text_splits[-1]) + len(str(sentence)) <= text_split_length:
+        for sentence in YasbdSentenceSplitter(lang).segment(text):
+            # +1 for the space between sentences
+            if len(text_splits[-1]) + 1 + len(sentence) <= text_split_length:
                 # if the last sentence + the current sentence is less than the text_split_length
                 # then add the current sentence to the last sentence
-                text_splits[-1] += " " + str(sentence)
+                text_splits[-1] += " " + sentence
                 text_splits[-1] = text_splits[-1].lstrip()
-            elif len(str(sentence)) > text_split_length:
+            elif len(sentence) > text_split_length:
                 # if the current sentence is greater than the text_split_length
-                for line in textwrap.wrap(
-                    str(sentence),
-                    width=text_split_length,
-                    drop_whitespace=True,
-                    break_on_hyphens=False,
-                    tabsize=1,
-                ):
-                    text_splits.append(str(line))
+                text_splits.extend(
+                    textwrap.wrap(
+                        sentence,
+                        width=text_split_length,
+                        drop_whitespace=True,
+                        break_on_hyphens=False,
+                        tabsize=1,
+                    )
+                )
             else:
-                text_splits.append(str(sentence))
+                text_splits.append(sentence)
 
         if len(text_splits) > 1 and text_splits[0] == "":
             del text_splits[0]
