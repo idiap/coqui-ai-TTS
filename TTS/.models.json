@@ -695,7 +695,7 @@
                     "contact": "egolge@coqui.com"
                 },
                 "fullband-melgan": {
-                    "github_rls_url": "https://github.com/coqui-ai/TTS/releases/download/v0.6.1_models/vocoder_models--universal--libri-tts--fullband-melgan.zip",
+                    "repo_id": "tts-hub/fullband_melgan-en-libritts",
                     "author": "Eren Gölge @erogol",
                     "license": "MPL",
                     "contact": "egolge@coqui.com"
@@ -726,7 +726,7 @@
             },
             "ljspeech": {
                 "multiband-melgan": {
-                    "github_rls_url": "https://github.com/coqui-ai/TTS/releases/download/v0.6.1_models/vocoder_models--en--ljspeech--multiband-melgan.zip",
+                    "repo_id": "tts-hub/multiband_melgan-en-ljspeech",
                     "author": "Eren Gölge @erogol",
                     "license": "MPL",
                     "contact": "egolge@coqui.com"
@@ -777,8 +777,8 @@
         "nl": {
             "mai": {
                 "parallel-wavegan": {
-                    "github_rls_url": "https://github.com/coqui-ai/TTS/releases/download/v0.6.1_models/vocoder_models--nl--mai--parallel-wavegan.zip",
-                    "author": "@r-dh",
+                    "repo_id": "tts-hub/parallel_wavegan-de-thorsten",
+                    "author": "Eren Gölge @erogol",
                     "license": "apache 2.0"
                 }
             }
