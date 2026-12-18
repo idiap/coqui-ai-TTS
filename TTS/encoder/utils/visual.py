@@ -2,6 +2,8 @@ import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 
+from TTS.utils.import_utils import optional_import
+
 matplotlib.use("Agg")
 
 
@@ -29,10 +31,9 @@ colormap = (
 
 
 def plot_embeddings(embeddings, num_classes_in_batch):
-    try:
+    with optional_import("Plotting embeddings", "umap-learn"):
         import umap
-    except ImportError as e:
-        raise ImportError("Package not installed: umap-learn") from e
+
     num_utter_per_class = embeddings.shape[0] // num_classes_in_batch
 
     # if necessary get just the first 10 classes

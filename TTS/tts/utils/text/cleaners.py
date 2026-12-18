@@ -12,6 +12,7 @@ from unicodedata import normalize
 from anyascii import anyascii
 
 from TTS.tts.utils.text.chinese_mandarin.numbers import replace_numbers_to_characters_in_text
+from TTS.utils.import_utils import optional_import
 
 from .english.abbreviations import abbreviations_en
 from .english.number_norm import normalize_numbers as en_normalize_numbers
@@ -67,11 +68,9 @@ def romanize(text: str, language: str | None = None) -> str:
     """Romanize any unicode input with uroman."""
     global _uroman
     if _uroman is None:
-        try:
+        with optional_import("Romanization", "coqui-tts[languages]"):
             import uroman
-        except ImportError as e:
-            msg = "Package not installed: uroman (available in the `languages` extra)"
-            raise ImportError(msg) from e
+
         _uroman = uroman.Uroman()
     return cast(str, _uroman.romanize_string(text, lcode=language))
 

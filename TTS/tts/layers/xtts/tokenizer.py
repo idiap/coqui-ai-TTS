@@ -14,21 +14,21 @@ from tokenizers import Tokenizer
 
 from TTS.tts.layers.xtts.zh_num2words import TextNorm as zh_num2words
 from TTS.tts.utils.text.cleaners import collapse_whitespace, lowercase
+from TTS.utils.import_utils import optional_import
 
 logger = logging.getLogger(__name__)
 
 
 def get_spacy_lang(lang):
-    try:
+    """Return Spacy language used for sentence splitting."""
+    with optional_import("enable_text_splitting=True", "spacy[ja]"):
         from spacy.lang.ar import Arabic
         from spacy.lang.en import English
         from spacy.lang.es import Spanish
         from spacy.lang.hi import Hindi
         from spacy.lang.ja import Japanese
         from spacy.lang.zh import Chinese
-    except ImportError as e:
-        raise ImportError("enable_text_splitting=True requires Spacy: pip install spacy[ja]") from e
-    """Return Spacy language used for sentence splitting."""
+
     if lang == "zh":
         return Chinese()
     elif lang == "ja":
@@ -627,10 +627,9 @@ def multilingual_cleaners(text, lang):
 
 
 def chinese_transliterate(text):
-    try:
+    with optional_import("Chinese", "coqui-tts[zh]"):
         import pypinyin
-    except ImportError as e:
-        raise ImportError("Chinese requires: pypinyin") from e
+
     return "".join(
         [p[0] for p in pypinyin.pinyin(text, style=pypinyin.Style.TONE3, heteronym=False, neutral_tone_with_five=True)]
     )
