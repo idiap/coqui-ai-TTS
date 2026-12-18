@@ -68,6 +68,7 @@ dependencies = [
     "anyascii>=0.3.0",
     "pyyaml>=6.0",
     "fsspec[http]>=2023.6.0",
+    "requests>=2.31.0",
     "packaging>=23.1",
     "typing_extensions>=4.13",
     # Inference
@@ -82,6 +83,7 @@ dependencies = [
     # Tortoise
     "einops>=0.6.0",
     "transformers>=4.57",
+    "tokenizers>=0.22.0",
     "huggingface-hub>=0.36.0",
     # XTTS
     "num2words>=0.5.14",
@@ -143,6 +145,7 @@ zh = [
 languages = [
     "coqui-tts[bn,ja,ko,zh]",
     "gruut[de,es,fr]>=2.4.0",
+    "gruut-ipa>=0.12.0",
     "uroman>=1.3.1.1",
 ]
 # Installs all extras (except torch, dev and docs)
@@ -151,6 +154,7 @@ all = [
 ]
 
 [tool.uv]
+default-groups = ["dev", "test"]
 required-environments = [
     "sys_platform == 'linux' and platform_machine == 'x86_64'"
 ]
@@ -192,11 +196,13 @@ explicit = true
 
 [dependency-groups]
 dev = [
-    "coverage[toml]>=7",
     "prek>=0.5",
-    "pytest>=9",
     "ruff==0.17.0",
     "ty>=1.1.0",
+]
+test = [
+    "coverage[toml]>=7",
+    "pytest>=9",
 ]
 # Dependencies for building the documentation
 docs = [
