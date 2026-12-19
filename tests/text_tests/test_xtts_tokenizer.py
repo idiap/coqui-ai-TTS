@@ -6,6 +6,41 @@ from TTS.tts.layers.xtts.tokenizer import multilingual_cleaners, split_sentence
 @pytest.mark.parametrize(
     ("text", "expected"),
     [
+        ("मेरे पास 8 सेब हैं।", "मेरे पास आठ सेब हैं।"),
+        ("कीमत 1,500 रुपये है।", "कीमत एक हज़ार पाँच सौ रुपये है।"),
+        # Indian digit grouping
+        ("आबादी 2,47,35,000 है।", "आबादी दो करोड़ सैंतालीस लाख पैंतीस हज़ार है।"),
+        ("यह 12.50 सेकंड में हुआ।", "यह बारह दशमलव पाँच शून्य सेकंड में हुआ।"),
+        ("वह 21st आया।", "वह इक्कीसवाँ आया।"),
+        # Hindi ordinal suffixes give the form; a word that starts like one is not a suffix
+        ("1ली बार, 2रे दिन, 6ठा, 6वीं कक्षा, 5वीं", "पहली बार, दूसरे दिन, छठा, छठी कक्षा, पाँचवीं"),
+        ("10 वीं कक्षा, 2री।", "दसवीं कक्षा, दूसरी।"),
+        ("2लीटर", "दोलीटर"),
+        # Devanagari digits
+        ("१,००,०००", "एक लाख"),
+        # a number glued to a word
+        ("1,500रुपये", "एक हज़ार पाँच सौरुपये"),
+        # a comma between single digits is a list, and more points make a date, not a decimal
+        ("1,2,3", "एक,दो,तीन"),
+        ("15.08.2024", "पन्द्रह.आठ.दो हज़ार चौबीस"),
+        ("सुबह 9.30 बजे", "सुबह नौ.तीस बजे"),
+        # an abbreviation's point does not stop a decimal
+        ("रु.2.5 लाख", "रु.दो दशमलव पाँच लाख"),
+    ],
+)
+def test_hindi_numbers(text: str, expected: str) -> None:
+    # num2words has no Hindi, so these raised NotImplementedError before
+    assert multilingual_cleaners(text, "hi") == expected
+
+
+def test_czech_ordinal_reads_as_cardinal() -> None:
+    # num2words has no Czech ordinals: a cardinal instead of NotImplementedError
+    assert multilingual_cleaners("Je to 3. den.", "cs") == "je to tři den."
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
         ("It is 11:08.", "it is eleven oh eight."),
         ("Meet at 14:30.", "meet at two thirty p m."),
         ("It is 12:00.", "it is twelve o'clock."),

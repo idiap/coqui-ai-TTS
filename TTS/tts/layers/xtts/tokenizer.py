@@ -4,7 +4,7 @@ import os
 import re
 import textwrap
 import unicodedata
-from functools import cached_property
+from functools import cache, cached_property
 from typing import Any
 
 import torch
@@ -12,6 +12,7 @@ from ko_speech_tools import hangul_romanize
 from num2words import num2words
 from tokenizers import Tokenizer
 
+from TTS.tts.layers.xtts.hi_num2words import hi_cardinal, hi_decimal, hi_ordinal
 from TTS.tts.layers.xtts.zh_num2words import TextNorm as zh_num2words
 from TTS.tts.utils.text.cleaners import collapse_whitespace, lowercase
 from TTS.utils.import_utils import optional_import
@@ -452,7 +453,12 @@ _ordinal_re = {
     "tr": re.compile(r"([0-9]+)(\.|inci|nci|uncu|üncü|\.)"),
     "hu": re.compile(r"([0-9]+)(\.|adik|edik|odik|edik|ödik|ödike|ik)"),
     "ko": re.compile(r"([0-9]+)(번째|번|차|째)"),
-    "hi": re.compile(r"([0-9]+)(st|nd|rd|th)"),  # To check
+    # Hindi suffixes (1ला, 2री, 6ठे, 6वीं, "10 वीं"), but not the start of a word (2लीटर); a danda
+    # can follow
+    "hi": re.compile(
+        r"([0-9]+)(st|nd|rd|th|(?:ला|ली|ले|रा|री|रे|था|थी|थे|ठा|ठी|ठे|वाँ|वां|वीं|वी|वें|वे|\sवाँ|\sवां|\sवीं|\sवें)"
+        r"[ंँ]?(?![\u0900-\u0963\u0966-\u097F]))"
+    ),
 }
 _number_re = re.compile(r"[0-9]+")
 _currency_re = {
@@ -475,6 +481,10 @@ _negative_en_re = re.compile(r"(?<![\w-])-(?=\d)")
 _comma_number_re = re.compile(r"\b\d{1,3}(,\d{3})*(\.\d+)?\b")
 _dot_number_re = re.compile(r"\b\d{1,3}(.\d{3})*(\,\d+)?\b")
 _decimal_number_re = re.compile(r"([0-9]+[.,][0-9]+)")
+# Hindi groups digits with commas, in threes or the Indian way ("1,500", "1,00,000"); the number
+# can be glued to a word ("1,500रुपये")
+_hi_grouped_number_re = re.compile(r"(?<![0-9,])[0-9]{1,3}(?:,[0-9]{2,3})*,[0-9]{3}(?![0-9]|,[0-9])")
+_devanagari_digits = str.maketrans("०१२३४५६७८९", "0123456789")
 
 
 def _remove_commas(m):
@@ -492,6 +502,13 @@ def _remove_dots(m):
 
 
 def _expand_decimal_point(m, lang="en"):
+    if lang == "hi":
+        # Hindi writes decimals with a point; a comma between digits is a list ("1,2,3"), more
+        # points make a date ("15.08.2024"), and a point before "बजे" is a time ("9.30 बजे")
+        s, start, end = m.string, m.start(), m.end()
+        date = re.match(r"\.[0-9]", s[end:]) or re.search(r"[0-9]\.$", s[:start])
+        time = re.match(r"\s*बजे", s[end:])
+        return hi_decimal(m.group(1)) if "." in m.group(1) and not date and not time else m.group(1)
     amount = m.group(1).replace(",", ".")
     return num2words(float(amount), lang=lang)
 
@@ -526,11 +543,25 @@ def _expand_currency(m, lang="en", currency="USD"):
     return full_amount
 
 
+@cache
+def _warn_no_ordinals(lang: str) -> None:
+    logger.warning("num2words has no ordinals in '%s'; reading them as cardinals.", lang)
+
+
 def _expand_ordinal(m, lang="en"):
-    return num2words(int(m.group(1)), ordinal=True, lang=lang)
+    if lang == "hi":
+        return hi_ordinal(int(m.group(1)), m.group(2))
+    try:
+        return num2words(int(m.group(1)), ordinal=True, lang=lang)
+    except NotImplementedError:
+        # num2words has no Czech ordinals: a cardinal keeps the number instead of failing the inference
+        _warn_no_ordinals(lang)
+        return num2words(int(m.group(1)), lang=lang)
 
 
 def _expand_number(m, lang="en"):
+    if lang == "hi":
+        return hi_cardinal(int(m.group(0)))
     return num2words(int(m.group(0)), lang=lang)
 
 
@@ -572,6 +603,9 @@ def expand_numbers_multilingual(text, lang="en"):
             text = re.sub(_negative_en_re, "minus ", text)
         if lang in ["en", "ru"]:
             text = re.sub(_comma_number_re, _remove_commas, text)
+        elif lang == "hi":
+            text = text.translate(_devanagari_digits)
+            text = re.sub(_hi_grouped_number_re, _remove_commas, text)
         else:
             text = re.sub(_dot_number_re, _remove_dots, text)
         # currency expansion is not supported for all languages
