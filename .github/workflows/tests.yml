@@ -3,7 +3,7 @@ name: test
 on:
   push:
     branches:
-      - main
+      - dev
     paths-ignore:
       - '.gitignore'
       - 'CITATION.cff'

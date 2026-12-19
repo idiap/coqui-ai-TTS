@@ -1,117 +1,139 @@
-# Tutorial for nervous beginners
+# Quickstart
 
-First [install](installation.md) Coqui TTS.
+This page takes you from nothing to generated speech in a few minutes, and
+points you to the right place for whatever you want to do next.
 
-## Synthesizing Speech
+## 1. Install
 
-You can run `tts` and synthesize speech directly on the terminal.
-
-```bash
-$ tts -h # see the help
-$ tts --list_models  # list the available models.
-```
-
-![cli.gif](https://github.com/idiap/coqui-ai-TTS/raw/main/images/tts_cli.gif)
-
-
-You can call `tts-server` to start a local demo server that you can open on
-your favorite web browser and 🗣️ (make sure to install the additional
-dependencies with `pip install coqui-tts[server]`).
+Coqui needs Python 3.11 or newer. We recommend [uv](https://docs.astral.sh/uv/)
+to set up a virtual environment (leave out `uv` from the commands below if you
+use plain `pip`):
 
 ```bash
-$ tts-server -h # see the help
-$ tts-server --list_models  # list the available models.
-```
-![server.gif](https://github.com/idiap/coqui-ai-TTS/raw/main/images/demo_server.gif)
-
-See [this page](inference.md) for more details on synthesizing speech with the
-CLI, server or Python API.
-
-## Training a `tts` Model
-
-```{note} XTTS has separate fine-tuning scripts, see [here](models/xtts.md#training).
+uv venv && source .venv/bin/activate
 ```
 
-A breakdown of a simple script that trains a GlowTTS model on the LJspeech
-dataset. For a more in-depth guide to training and fine-tuning also see [this
-page](training/index.md).
+PyTorch is not installed automatically, so install it first. uv can pick the
+right CPU/CUDA/ROCm build for your machine:
 
-### Pure Python Way
-
-0. Download your dataset.
-
-    In this example, we download and use the LJSpeech dataset. Set the download directory based on your preferences.
-
-    ```bash
-    $ python -c 'from TTS.utils.downloaders import download_ljspeech; download_ljspeech("../recipes/ljspeech/");'
-    ```
-
-1. Define `train.py`.
-
-    ```{literalinclude} ../../recipes/ljspeech/glow_tts/train_glowtts.py
-    ```
-
-2. Run the script.
-
-    ```bash
-    CUDA_VISIBLE_DEVICES=0 python train.py
-    ```
-
-    - Continue a previous run.
-
-        ```bash
-        CUDA_VISIBLE_DEVICES=0 python train.py --continue_path path/to/previous/run/folder/
-        ```
-
-    - Fine-tune a model.
-
-        ```bash
-        CUDA_VISIBLE_DEVICES=0 python train.py --restore_path path/to/model/checkpoint.pth
-        ```
-
-    - Run multi-gpu training.
-
-        ```bash
-        CUDA_VISIBLE_DEVICES=0,1,2 python -m trainer.distribute --script train.py
-        ```
-
-### CLI Way
-
-We still support running training from CLI like in the old days. The same training run can also be started as follows.
-
-1. Define your `config.json`
-
-    ```json
-    {
-        "run_name": "my_run",
-        "model": "glow_tts",
-        "batch_size": 32,
-        "eval_batch_size": 16,
-        "num_loader_workers": 4,
-        "num_eval_loader_workers": 4,
-        "run_eval": true,
-        "test_delay_epochs": -1,
-        "epochs": 1000,
-        "text_cleaner": "english_cleaners",
-        "use_phonemes": false,
-        "phoneme_language": "en-us",
-        "phoneme_cache_path": "phoneme_cache",
-        "print_step": 25,
-        "print_eval": true,
-        "mixed_precision": false,
-        "output_path": "recipes/ljspeech/glow_tts/",
-        "datasets":[{"formatter": "ljspeech", "meta_file_train":"metadata.csv", "path": "recipes/ljspeech/LJSpeech-1.1/"}]
-    }
-    ```
-
-2. Start training.
-    ```bash
-    $ CUDA_VISIBLE_DEVICES="0" python TTS/bin/train_tts.py --config_path config.json
-    ```
-
-## Training a `vocoder` Model
-
-```{literalinclude} ../../recipes/ljspeech/hifigan/train_hifigan.py
+```bash
+uv pip install torch torchaudio torchcodec --torch-backend=auto
 ```
 
-❗️ Note that you can also use ```train_vocoder.py``` as the ```tts``` models above.
+Then install Coqui and check that it works:
+
+```bash
+uv pip install coqui-tts
+tts --list_models
+```
+
+See the [installation page](installation.md) for optional extras (e.g. for the
+server or for Chinese, Japanese and Korean support) and for installing from
+source.
+
+```{tip}
+Don't want to install anything? Try the [Docker images](docker_images.md).
+```
+
+## 2. Generate your first speech
+
+### On the command line
+
+```bash
+tts --model_name tts_models/en/vctk/vits \
+    --speaker_idx p376 \
+    --text "Hello! This is my first sentence with Coqui." \
+    --out_path hello.wav
+```
+
+The model is downloaded on first use. Add `--device cuda` to run on a GPU.
+`tts --model_name <model> --list_speaker_idxs` shows the voices that a
+multi-speaker model has.
+
+### In Python
+
+```python
+import torch
+from TTS.api import TTS
+
+device = "cuda" if torch.cuda.is_available() else "cpu"
+
+tts = TTS("tts_models/en/vctk/vits").to(device)
+tts.tts_to_file(
+    text="Hello! This is my first sentence with Coqui.",
+    speaker="p376",
+    file_path="hello.wav",
+)
+```
+
+`tts.tts(...)` returns the audio as a list of samples instead of writing a file.
+
+## 3. Choose a model
+
+Run `tts --list_models` to see all models. Model names follow the pattern
+`<type>/<language>/<dataset>/<model>`. Some good starting points:
+
+| Use case | Model | Notes |
+|----------|-------|-------|
+| Voice cloning, 17 languages | `tts_models/multilingual/multi-dataset/xtts_v2` | Best quality. A GPU is strongly recommended. [Non-commercial license](https://tts-hub.github.io/cpml). |
+| Fast English, many voices | `tts_models/en/vctk/vits` | Runs fine on CPU. |
+| Fast single-voice models in other languages | e.g. `tts_models/de/thorsten/vits` | See `tts --list_models`. |
+| ~1100 languages | `tts_models/<iso-code>/fairseq/vits` | Lower quality, but huge language coverage. [Details](inference.md). |
+
+`tts --model_info_by_name <model>` shows more details about a model. Each model
+architecture also has its own page in the sidebar (e.g. [XTTS](models/xtts.md)).
+
+## 4. Clone a voice
+
+With XTTS you can clone a voice from a few seconds of clean reference audio:
+
+```python
+tts = TTS("tts_models/multilingual/multi-dataset/xtts_v2").to(device)
+tts.tts_to_file(
+    text="This is my cloned voice speaking.",
+    speaker_wav="my_voice.wav",
+    speaker="MyVoice",  # optional: caches the voice to reuse it without speaker_wav
+    language="en",
+    file_path="cloned.wav",
+)
+```
+
+Learn more about [voice cloning](cloning.md) and [voice conversion](vc.md),
+which changes the voice of existing recordings.
+
+## 5. Run a local server
+
+Install the server extra and start it with the model of your choice:
+
+```bash
+uv pip install "coqui-tts[server]"
+tts-server --model_name tts_models/en/vctk/vits
+```
+
+Then open <http://localhost:5002> in your browser. The server also has an
+[OpenAI-compatible endpoint](server.md#openai-compatible-endpoint), so you can
+use it with existing tools built for that API. It is meant for local use only,
+see the [server page](server.md) for details.
+
+## Common problems
+
+- **No module named `torch`:** PyTorch is not installed automatically, see
+  [step 1](#1-install).
+- **Errors about `torchcodec` or loading audio:** with PyTorch 2.9+ you also
+  need `torchcodec`, installed with the same CPU/CUDA backend as `torch`.
+- **Errors mentioning `espeak`:** many models convert text to phonemes with
+  [espeak-ng](https://github.com/espeak-ng/espeak-ng), which must be installed
+  separately, e.g. `sudo apt install espeak-ng` or `brew install espeak-ng`.
+- **Conflicts with an old `TTS` installation:** the original `TTS` package can't
+  be installed together with `coqui-tts`, see the [FAQ](faq.md).
+- **Where are the models stored?** See the [FAQ](faq.md#where-does-coqui-store-downloaded-models).
+
+## Next steps
+
+- [Synthesizing speech](inference.md): all options of the Python API, CLI and server.
+- Make a model speak in your own voice or a new language:
+  - [Fine-tune XTTS](models/xtts.md#training).
+  - [Fine-tune other models](training/finetuning.md), e.g. VITS, on your own
+    dataset.
+- [Train a model from scratch](training/training_a_model.md).
+- Ask questions in [GitHub Discussions](https://github.com/idiap/coqui-ai-TTS/discussions).

@@ -78,7 +78,7 @@ more recent models available in Coqui.
 ```{note} XTTS has separate fine-tuning scripts, see [here](models/xtts.md#training).
 ```
 
-0. Check your dataset with notebooks in [dataset_analysis](https://github.com/idiap/coqui-ai-TTS/tree/main/notebooks/dataset_analysis) folder. Use [this notebook](https://github.com/idiap/coqui-ai-TTS/blob/main/notebooks/dataset_analysis/CheckSpectrograms.ipynb) to find the right audio processing parameters. A better set of parameters results in a better audio synthesis.
+0. Check your dataset with notebooks in [dataset_analysis](https://github.com/idiap/coqui-ai-TTS/tree/dev/notebooks/dataset_analysis) folder. Use [this notebook](https://github.com/idiap/coqui-ai-TTS/blob/dev/notebooks/dataset_analysis/CheckSpectrograms.ipynb) to find the right audio processing parameters. A better set of parameters results in a better audio synthesis.
 
 1. Write your own dataset `formatter` (see [here](datasets/formatting_your_dataset.md#loading-your-dataset)) or [format](datasets/formatting_your_dataset.md) your dataset as one of the supported datasets, like LJSpeech.
     A `formatter` parses the metadata file and converts a list of training samples.
@@ -126,7 +126,7 @@ more recent models available in Coqui.
     - MultiGPU training: ```python3 -m trainer.distribute --gpus "0,1" --script TTS/bin/train_tts.py --config_path config.json```
 
 **Note:** You can also train your model using pure 🐍 python. Check the
-[tutorial](tutorial_for_nervous_beginners.md).
+[training guide](training/training_a_model.md).
 
 ### How can I train in a different language?
 Check steps 2, 3 and 4 above.
