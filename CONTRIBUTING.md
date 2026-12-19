@@ -2,7 +2,7 @@
 
 Welcome to the 🐸TTS!
 
-This repository is governed by [the Contributor Covenant Code of Conduct](https://github.com/idiap/coqui-ai-TTS/blob/main/CODE_OF_CONDUCT.md).
+This repository is governed by [the Contributor Covenant Code of Conduct](https://github.com/idiap/coqui-ai-TTS/blob/dev/CODE_OF_CONDUCT.md).
 
 > [!Important]
 > All contributions must comply with our [AI policy](https://github.com/idiap/coqui-ai-TTS/blob/dev/AI_POLICY.md).
@@ -112,8 +112,6 @@ curl -LsSf https://astral.sh/uv/install.sh | sh
 
     ```bash
     git fetch upstream
-    git rebase upstream/main
-    # or for the development version
     git rebase upstream/dev
     ```
 

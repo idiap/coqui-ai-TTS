@@ -11,7 +11,6 @@ on:
       - 'images/**'
   push:
     branches:
-      - main
       - dev
     tags:
       - v*

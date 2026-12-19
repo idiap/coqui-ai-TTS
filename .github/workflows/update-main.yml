@@ -1,0 +1,22 @@
+name: Point main to latest release
+
+# Development and releases happen on dev. main is kept only so that existing
+# links and `git+...@main` installs keep working: it is fast-forwarded to the
+# commit of each published release.
+on:
+  release:
+    types: [published]
+
+jobs:
+  update-main:
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.release.prerelease }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Fast-forward main to the release tag
+        # Not forced: fails if main has commits that the release doesn't contain
+        run: git push origin "${GITHUB_SHA}:refs/heads/main"
