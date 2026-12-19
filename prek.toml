@@ -42,4 +42,12 @@ hooks = [
     always_run = true,
     require_serial = true,
   },
+  {
+    id = "sync-readme",
+    name = "README in sync with CLI description",
+    entry = "uv run python scripts/sync_readme.py --check",
+    language = "system",
+    files = '^(README\.md|TTS/bin/synthesize\.py|scripts/sync_readme\.py)$',
+    pass_filenames = false,
+  },
 ]
