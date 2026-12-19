@@ -14,16 +14,13 @@ from urllib.parse import parse_qs
 import torch
 import torchaudio
 
-try:
-    from flask import Flask, render_template, render_template_string, request, send_file
-except ImportError as e:
-    msg = "Server requires requires flask, use `pip install coqui-tts[server]`"
-    raise ImportError(msg) from e
-
 from TTS.api import TTS
 from TTS.utils.generic_utils import ConsoleFormatter, setup_logger
-from TTS.utils.import_utils import is_torch_greater_or_equal
+from TTS.utils.import_utils import is_torch_greater_or_equal, optional_import
 from TTS.utils.manage import ModelManager
+
+with optional_import("Server", "coqui-tts[server]"):
+    from flask import Flask, render_template, render_template_string, request, send_file
 
 logger = logging.getLogger(__name__)
 setup_logger("TTS", level=logging.INFO, stream=sys.stdout, formatter=ConsoleFormatter())

@@ -14,6 +14,7 @@ from trainer.io import get_user_data_dir
 from TTS.config import load_config
 from TTS.utils.generic_utils import resolve_device
 from TTS.utils.manage import ModelManager
+from TTS.utils.sentence_splitters import BaseSentenceSplitter
 from TTS.utils.synthesizer import Synthesizer
 
 logger = logging.getLogger(__name__)
@@ -68,6 +69,8 @@ class TTS(nn.Module):
             for a local multi-speaker model.
         progress_bar (bool): Whether to show a progress bar while downloading a model. Defaults to True.
         gpu (bool): Deprecated, use ``TTS(...).to("cuda")`` instead.
+        sentence_splitter: Sentence splitter backend (``"yasbd"``, ``"pysbd"``, ``"sentencex"``, ``"spacy"``)
+            or a ``BaseSentenceSplitter`` subclass. Defaults to ``"yasbd"``.
     """
 
     def __init__(
@@ -84,6 +87,7 @@ class TTS(nn.Module):
         speakers_file_path: str | None = None,
         progress_bar: bool = True,
         gpu: bool = False,
+        sentence_splitter: str | type[BaseSentenceSplitter] = "yasbd",
     ) -> None:
         super().__init__()
         self.manager = ModelManager(progress_bar=progress_bar)
@@ -98,6 +102,7 @@ class TTS(nn.Module):
         self.encoder_path = encoder_path
         self.encoder_config_path = encoder_config_path
         self.speakers_file_path = speakers_file_path
+        self.sentence_splitter = sentence_splitter
 
         if model_name is not None and len(model_name) > 0:
             if "vocoder_models" in model_name:
@@ -240,6 +245,7 @@ class TTS(nn.Module):
             "vocoder_checkpoint": vocoder_path,
             "vocoder_config": vocoder_config_path,
             "voice_dir": self.voice_dir,
+            "sentence_splitter": self.sentence_splitter,
         }
         # Model names have the form `<model_type>/<language>/<dataset>/<model>`
         if model_name.startswith("voice_conversion_models/"):
@@ -277,6 +283,7 @@ class TTS(nn.Module):
             vocoder_config=self.vocoder_config_path,
             encoder_checkpoint=self.encoder_path,
             encoder_config=self.encoder_config_path,
+            sentence_splitter=self.sentence_splitter,
         )
         self.voice_dir = self.synthesizer.voice_dir
         return self.synthesizer

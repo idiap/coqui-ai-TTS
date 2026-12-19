@@ -1,16 +1,14 @@
 import os
 
+from TTS.utils.import_utils import optional_import
+
 finder = None
 
 
 def init():
-    try:
+    with optional_import("Belarusian phonemizer", "jpype1"):
         import jpype
         import jpype.imports
-    except ModuleNotFoundError:
-        raise ModuleNotFoundError(
-            "Belarusian phonemizer requires to install module 'jpype1' manually. Try `pip install jpype1`."
-        )
 
     try:
         jar_path = os.environ["BEL_FANETYKA_JAR"]

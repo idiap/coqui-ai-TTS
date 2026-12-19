@@ -263,6 +263,39 @@ voices](https://coqui-tts.readthedocs.io/en/latest/cloning.html) with a custom
 > For more control or additional outputs, e.g. timestamps, use the lower-level
 > [Synthesizer API](https://coqui-tts.readthedocs.io/en/latest/main_classes/synthesizer.html).
 
+#### Sentence splitting
+
+By default, 🐸TTS splits input text into sentences with [`yasbd`](https://github.com/speedyk-005/yasbd-lib) before
+synthesizing each sentence separately. Select another backend with the
+`sentence_splitter` argument:
+
+```python
+tts = TTS("tts_models/en/ljspeech/vits", sentence_splitter="pysbd")
+tts = TTS("tts_models/en/ljspeech/vits", sentence_splitter="sentencex")
+```
+
+[`pysbd`](https://github.com/nipunsadvilkar/pySBD), [`sentencex`](https://github.com/wikimedia/sentencex) and
+[`spacy`](https://github.com/explosion/spaCy) are optional dependencies. Install them, e.g. with
+`pip install pysbd`, before selecting them. For Japanese, `spacy` requires `pip install spacy[ja]`.
+
+You can also pass a `BaseSentenceSplitter` subclass. It is instantiated once
+per model language with that language code, and its `segment(text)` method
+returns the sentences to synthesize. The language code is available as
+`self.language`:
+
+```python
+from TTS.utils.sentence_splitters import BaseSentenceSplitter
+
+
+class MySplitter(BaseSentenceSplitter):
+    def segment(self, text: str) -> list[str]:
+        # Use `self.language` for language-specific segmentation rules.
+        return [text]  # replace with your segmentation logic
+
+
+tts = TTS("tts_models/en/ljspeech/vits", sentence_splitter=MySplitter)
+```
+
 #### Single speaker model
 
 ```python
@@ -416,6 +449,16 @@ You can either use your trained model or choose a model from the provided list.
       --vocoder_path path/to/vocoder.pth \
       --vocoder_config_path path/to/vocoder_config.json
   ```
+
+- Choose a sentence splitter backend:
+
+  ```sh
+  tts --text "Text for TTS" \
+      --sentence_splitter pysbd \
+      --out_path output/path/speech.wav
+  ```
+
+  Supported values are `yasbd` (default), [`pysbd`](https://github.com/nipunsadvilkar/pySBD), [`sentencex`](https://github.com/wikimedia/sentencex), and [`spacy`](https://github.com/explosion/spaCy).
 
 #### Multi-speaker models
 

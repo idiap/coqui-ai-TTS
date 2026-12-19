@@ -4,11 +4,12 @@
 import re
 import unicodedata
 
-try:
-    import fugashi
-except ImportError as e:
-    raise ImportError("Japanese requires: fugashi.") from e
 from num2words import num2words
+
+from TTS.utils.import_utils import optional_import
+
+with optional_import("Japanese phonemizer", "coqui-tts[ja]"):
+    import fugashi
 
 _CONVRULES = [
     # Conversion of 2 letters

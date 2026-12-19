@@ -39,6 +39,46 @@ Get additional outputs as a Python dictionary with `return_dict=True`:
 ```
 
 
+## Sentence splitters
+
+`Synthesizer` splits input text into sentences before synthesis. The default
+backend is [`yasbd`](https://github.com/speedyk-005/yasbd-lib). Pass `sentence_splitter` to select another built-in backend
+or to supply your own splitter:
+
+```python
+synth = Synthesizer(tts_checkpoint=model_path, tts_config_path=config_path, sentence_splitter="yasbd")
+
+# You can also change it after initialization
+synth.sentence_splitter = "sentencex"
+```
+
+The built-in backends are `yasbd`, [`pysbd`](https://github.com/nipunsadvilkar/pySBD), [`sentencex`](https://github.com/wikimedia/sentencex), and [`spacy`](https://github.com/explosion/spaCy).
+All except `yasbd` are optional dependencies and must be installed separately
+(for Japanese, `spacy` requires `pip install spacy[ja]`).
+
+For a custom splitter, pass a `BaseSentenceSplitter` subclass. It is
+instantiated once per model language with that language code; `segment(text)`
+should return the sentences to synthesize. The language code is available as
+`self.language`.
+
+```python
+from TTS.utils.sentence_splitters import BaseSentenceSplitter
+
+
+class MySplitter(BaseSentenceSplitter):
+    def segment(self, text: str) -> list[str]:
+        # Use `self.language` for language-specific segmentation rules.
+        return [text]  # replace with your segmentation logic
+
+
+synth = Synthesizer(
+    tts_checkpoint=model_path,
+    tts_config_path=config_path,
+    sentence_splitter=MySplitter,
+)
+```
+
+
 ## Synthesizer class
 ```{eval-rst}
 .. autoclass:: TTS.utils.synthesizer.Synthesizer

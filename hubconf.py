@@ -1,11 +1,10 @@
 dependencies = [
     "torch",
-    "gdown",
-    "pysbd",
+    "yasbd",
     "gruut",
     "anyascii",
     "pypinyin",
-    "coqpit-config",
+    "coqpit",
     "fugashi",
 ]
 import torch

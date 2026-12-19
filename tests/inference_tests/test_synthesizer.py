@@ -1,13 +1,15 @@
+import sys
 from pathlib import Path
-from typing import ClassVar
+from types import SimpleNamespace
 
-import pysbd
 import pytest
+import torch
 from trainer.io import save_checkpoint
 
 from tests import get_tests_input_path
 from TTS.config import load_config
 from TTS.tts.models import setup_model
+from TTS.utils.sentence_splitters import SENTENCE_SPLITTERS, BaseSentenceSplitter
 from TTS.utils.synthesizer import PAD_SILENCE_SAMPLES, Synthesizer
 from TTS.vocoder.configs import MultibandMelganConfig
 from TTS.vocoder.models import setup_model as setup_vocoder_model
@@ -22,25 +24,13 @@ def _create_random_model(output_path):
     save_checkpoint(config, model, str(output_path), current_step=CURRENT_STEP, epoch=1)
 
 
-@pytest.fixture(scope="module")
-def mock_synthesizer():
-    """Mock synthesizer with segmenters for testing sentence splitting."""
+class MockSynthesizer(Synthesizer):
+    """Synthesizer without a real model for testing sentence splitting."""
 
-    class _MockLanguageManager:
-        language_names: ClassVar[list[str]] = ["en", "el"]
-
-    class _MockTTSModel:
-        language_manager = _MockLanguageManager()
-
-    class _MockSynthesizer:
-        def __init__(self):
-            self.segmenter = {
-                "en": pysbd.Segmenter(language="en", clean=True),
-                "el": pysbd.Segmenter(language="el", clean=True),
-            }
-            self.tts_model = _MockTTSModel()
-
-    return _MockSynthesizer()
+    def __init__(self, sentence_splitter="yasbd") -> None:
+        torch.nn.Module.__init__(self)
+        self.tts_model = SimpleNamespace(language_manager=SimpleNamespace(language_names=["en", "el"]))
+        self.sentence_splitter = sentence_splitter
 
 
 @pytest.mark.parametrize(
@@ -115,9 +105,61 @@ def mock_synthesizer():
         ),
     ],
 )
-def test_split_into_sentences(mock_synthesizer, text, expected, language):
+def test_split_into_sentences(text, expected, language):
     """Check synthesizer sentences split as expected."""
-    assert Synthesizer.split_into_sentences(mock_synthesizer, text, language) == expected
+    assert MockSynthesizer().split_into_sentences(text, language) == expected
+
+
+class DummySplitter(BaseSentenceSplitter):
+    def segment(self, text: str) -> list[str]:
+        return [f"{self.language}:{text}"]
+
+
+def test_unsupported_sentence_splitter() -> None:
+    with pytest.raises(ValueError, match="Unsupported sentence splitter: 'unknown'"):
+        MockSynthesizer("unknown")
+
+
+def test_failed_sentence_splitter_change_keeps_previous(monkeypatch) -> None:
+    monkeypatch.setitem(sys.modules, "sentencex", None)
+    synthesizer = MockSynthesizer(DummySplitter)
+    with pytest.raises(ImportError, match="pip install sentencex"):
+        synthesizer.sentence_splitter = "sentencex"
+    assert synthesizer.sentence_splitter is DummySplitter
+    assert synthesizer.split_into_sentences("hello", "en") == ["en:hello"]
+
+
+@pytest.mark.parametrize("backend", list(SENTENCE_SPLITTERS))
+@pytest.mark.parametrize("language", ["en", "xx"])
+def test_sentence_splitter_backends(backend, language) -> None:
+    """Check that all backends work, also for unsupported languages."""
+    splitter = SENTENCE_SPLITTERS[backend](language)
+    assert splitter.segment("Hello there. How are you?") == ["Hello there.", "How are you?"]
+
+
+@pytest.mark.parametrize("backend", list(SENTENCE_SPLITTERS))
+def test_sentence_splitter_backends_remove_line_breaks(backend) -> None:
+    """Check that words around line breaks stay separate, whether or not the backend splits there."""
+    sentences = SENTENCE_SPLITTERS[backend]("en").segment("This is a hard\nwrapped line.")
+    assert " ".join(sentences) == "This is a hard wrapped line."
+
+
+@pytest.mark.parametrize(
+    ("language", "text", "expected"),
+    [
+        ("en", "Chapter One\nIt was a dark night.", ["Chapter One", "It was a dark night."]),
+        ("zh", "第一章\n今天天气很好", ["第一章", "今天天气很好"]),
+        ("en", "This is a hard\nwrapped line.", ["This is a hard wrapped line."]),
+        ("en", "Dear Sam,\nthanks for the note.", ["Dear Sam, thanks for the note."]),
+    ],
+)
+def test_yasbd_line_breaks(language, text, expected) -> None:
+    assert SENTENCE_SPLITTERS["yasbd"](language).segment(text) == expected
+
+
+def test_custom_splitter_subclass() -> None:
+    synthesizer = MockSynthesizer(DummySplitter)
+    assert synthesizer.split_into_sentences("hello", "en") == ["en:hello"]
 
 
 def test_synthesizer_timestamps(tmp_path):

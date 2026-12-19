@@ -1,6 +1,6 @@
 import pytest
 
-from TTS.tts.layers.xtts.tokenizer import multilingual_cleaners
+from TTS.tts.layers.xtts.tokenizer import multilingual_cleaners, split_sentence
 
 
 @pytest.mark.parametrize(
@@ -73,3 +73,40 @@ def test_cleaners_do_not_depend_on_case_except_turkish(lang: str) -> None:
 def test_turkish_cleaner_needs_the_case() -> None:
     assert multilingual_cleaners("IRMAK", "tr") == "ırmak"
     assert multilingual_cleaners("IRMAK".lower(), "tr") == "irmak"
+
+
+def test_split_sentence_keeps_short_text() -> None:
+    text = "Short text. It has two sentences."
+    assert split_sentence(text, "en", 250) == [text]
+
+
+def test_split_sentence_respects_sentence_boundaries() -> None:
+    text = "Am 3. Oktober ist Feiertag. Dr. Weber kommt auch."
+    assert split_sentence(text, "de", 30) == ["Am 3. Oktober ist Feiertag.", "Dr. Weber kommt auch."]
+
+
+def test_split_sentence_counts_space_between_sentences() -> None:
+    # Both sentences have 10 characters, so they need 21 together
+    text = "Aaaa bbbb. Cccc dddd. Eeee ffff."
+    assert split_sentence(text, "en", 20) == ["Aaaa bbbb.", "Cccc dddd.", "Eeee ffff."]
+    assert split_sentence(text, "en", 21) == ["Aaaa bbbb. Cccc dddd.", "Eeee ffff."]
+
+
+@pytest.mark.parametrize(
+    ("language", "text"),
+    [
+        ("en", "This is a sentence. Is this another one? "),
+        ("hu", "Dr. Kovács megérkezett. Hogy vagy? "),  # not supported by yasbd
+        ("ja", "こんにちは。元気ですか？はい、元気です。"),
+        ("zh", "你好。今天天气很好！我们走吧？"),
+        ("en", "a single sentence that is much longer than the limit and has no punctuation at all "),
+        ("zh", "没有标点符号的很长的句子"),
+    ],
+)
+def test_split_sentence_limits_length_without_losing_text(language: str, text: str) -> None:
+    limit = 50
+    text = text * 10
+    splits = split_sentence(text, language, limit)
+    assert len(splits) > 1
+    assert all(0 < len(split) <= limit for split in splits)
+    assert "".join("".join(splits).split()) == "".join(text.split())

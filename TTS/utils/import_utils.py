@@ -7,6 +7,8 @@ https://github.com/huggingface/transformers/blob/main/src/transformers/utils/imp
 import importlib.metadata
 import importlib.util
 import logging
+from collections.abc import Generator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Literal, overload
@@ -72,6 +74,25 @@ PHONEMIZER_DEPS: dict[str, PhonemizeDeps] = {
     ),
     "zh_cn_phonemizer": PhonemizeDeps(["pypinyin", "spacy_pkuseg"], "zh"),
 }
+
+
+@contextmanager
+def optional_import(feature: str, install: str) -> Generator[None, None, None]:
+    """Add installation instructions to errors from importing optional dependencies.
+
+    Args:
+        feature: What the dependency is needed for, used in the error message.
+        install: Arguments for `pip install`, e.g. a package name or `coqui-tts[extra]`.
+
+    Examples:
+        >>> with optional_import("Romanization", "coqui-tts[languages]"):
+        ...     import uroman
+    """
+    try:
+        yield
+    except ImportError as e:
+        msg = f"{feature} requires additional packages, install them with: pip install {install}"
+        raise ImportError(msg) from e
 
 
 @overload
