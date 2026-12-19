@@ -14,8 +14,10 @@ build:
     - asdf plugin add uv
     - asdf install uv latest
     - asdf global uv latest
-    - uv sync --group docs
-    - uv run -m sphinx -T -b html -d docs/_build/doctrees -D language=en docs/source $READTHEDOCS_OUTPUT/html
+    - uv sync --extra cpu --extra codec --group docs
+    # -W turns warnings into errors (sphinx.fail_on_warning is ignored with
+    # custom build commands), --keep-going reports all of them at once
+    - uv run --no-sync -m sphinx -T -W --keep-going -b html -d docs/_build/doctrees -D language=en docs/source $READTHEDOCS_OUTPUT/html
 
 # Build documentation in the docs/ directory with Sphinx
 sphinx:
