@@ -126,7 +126,7 @@ more recent models available in Coqui.
     - MultiGPU training: ```python3 -m trainer.distribute --gpus "0,1" --script TTS/bin/train_tts.py --config_path config.json```
 
 **Note:** You can also train your model using pure 🐍 python. Check the
-[tutorial](tutorial_for_nervous_beginners.md).
+[training guide](training/training_a_model.md).
 
 ### How can I train in a different language?
 Check steps 2, 3 and 4 above.
