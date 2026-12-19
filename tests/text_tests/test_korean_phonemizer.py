@@ -3,6 +3,7 @@ import sys
 import pytest
 
 from TTS.tts.utils.text.korean.phonemizer import korean_text_to_phonemes
+from TTS.tts.utils.text.phonemizers.ko_kr_phonemizer import KO_KR_Phonemizer
 
 # TODO: enable when possible
 pytestmark = pytest.mark.skipif(sys.version_info >= (3, 14), reason="Requires Python 3.13 or lower")
@@ -36,3 +37,21 @@ def test_korean_text_to_phonemes(text, expected):
 )
 def test_korean_text_to_phonemes_english(text, expected):
     assert korean_text_to_phonemes(text, character="english") == expected
+
+
+def test_korean_phonemizer_punctuation():
+    text = "나, 너."
+    assert KO_KR_Phonemizer().phonemize(text) == "나, 너."
+    assert KO_KR_Phonemizer(keep_puncs=False).phonemize(text) == "나 너"
+    assert KO_KR_Phonemizer(punctuations=",", keep_puncs=False).phonemize(text) == "나 너."
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("1,000원", "처눤"),
+        ("옷, 안", "옫 안"),
+    ],
+)
+def test_korean_phonemizer_strips_punctuation_after_g2p(text, expected):
+    assert KO_KR_Phonemizer(keep_puncs=False).phonemize(text) == expected
