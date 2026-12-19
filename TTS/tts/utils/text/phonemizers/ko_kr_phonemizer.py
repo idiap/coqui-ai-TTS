@@ -36,6 +36,9 @@ class KO_KR_Phonemizer(BasePhonemizer):
 
     def _phonemize(self, text: str, separator: str = "", character: str = "hangeul") -> str:
         ph = korean_text_to_phonemes(text, character=character)
+        if not self._keep_puncs:
+            # Strip only after G2P, which needs the punctuation to read numbers like 1,000 correctly
+            ph = self._punctuator.strip(ph)
         if separator is not None or separator != "":
             return separator.join(ph)
         return ph
