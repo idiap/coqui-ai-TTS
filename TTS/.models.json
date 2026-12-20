@@ -32,7 +32,7 @@
                 },
                 "your_tts": {
                     "description": "YourTTS model accompanying the paper https://arxiv.org/abs/2112.02418",
-                    "github_rls_url": "https://github.com/coqui-ai/TTS/releases/download/v0.10.1_models/tts_models--multilingual--multi-dataset--your_tts.zip",
+                    "repo_id": "tts-hub/yourtts",
                     "default_vocoder": null,
                     "license": "CC BY-NC-ND 4.0",
                     "contact": "egolge@coqui.ai"
