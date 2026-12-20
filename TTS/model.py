@@ -42,17 +42,23 @@ class BaseTrainerModel(TrainerModel):
     ) -> Self:
         """Load a pre-trained model in Coqui format for inference.
 
+        Paths to additional model files in the config (e.g. speaker or language
+        ID files) are pointed to the files in the checkpoint directory, if they
+        exist there. The config file itself is not changed.
+
         Args:
             model_path: Path to the model checkpoint file, or to a directory for
                 models that load multiple files from a directory.
             config_path: Path to the model config. Defaults to ``config.json``
                 in the checkpoint directory.
         """
-        from TTS.config import load_config
+        from TTS.config import load_config, resolve_model_paths
 
         model_path = Path(model_path)
         model_dir = model_path if model_path.is_dir() else model_path.parent
-        config = load_config(config_path if config_path is not None else model_dir / "config.json")
+        config_path = Path(config_path) if config_path is not None else model_dir / "config.json"
+        config = load_config(config_path)
+        resolve_model_paths(config, model_dir)
         model = cls(config)
         # Only models that consist of multiple files support `checkpoint_dir`
         checkpoint_args: dict[str, Any] = {"checkpoint_dir" if model_path.is_dir() else "checkpoint_path": model_path}

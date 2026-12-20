@@ -15,7 +15,7 @@ import requests
 from tqdm import tqdm
 from trainer.io import get_user_data_dir
 
-from TTS.config import load_config
+from TTS.config import load_config, resolve_model_paths
 from TTS.tts.configs.tortoise_config import TortoiseConfig
 from TTS.utils.generic_utils import import_class
 from TTS.vc.configs.knnvc_config import KNNVCConfig
@@ -390,13 +390,9 @@ class ModelManager:
         model_item, model_full_name, _ = self._set_model_item(model_name)
         output_path = self._download_files(model_name, model_item, model_full_name)
         if (model_class_path := model_item.get("model_class")) is not None:
-            loader_name = model_item.get("loader", "from_pretrained")
-            if loader_name == "from_pretrained" and (output_path / "config.json").is_file():
-                self._update_paths(output_path, output_path / "config.json")
-            loader = getattr(import_class(model_class_path), loader_name)
+            loader = getattr(import_class(model_class_path), model_item.get("loader", "from_pretrained"))
             return loader(output_path)
         model_path, config_path = self._find_files(output_path)
-        self._update_paths(output_path, config_path)
         config = load_config(config_path)
         model_class = importlib.import_module(_MODEL_MODULES[model_item["model_type"]]).get_model_class(config)
         return model_class.from_pretrained(model_path, config_path)
@@ -416,6 +412,11 @@ class ModelManager:
         containing all downloaded files is returned instead of a checkpoint
         file, and no config path if they are not in Coqui format.
 
+        Paths to additional model files in the returned config point to the
+        downloaded files. For models stored in the Hugging Face cache, this is
+        a copy of the config in the Coqui model folder if paths needed to be
+        changed, because files in the Hugging Face cache must not be modified.
+
         Use :meth:`load_model` to download and load a model in one step.
 
         Args:
@@ -425,7 +426,7 @@ class ModelManager:
         output_path = self._download_files(model_name, model_item, model_full_name)
         if "model_class" not in model_item:
             output_model_path, output_config_path = self._find_files(output_path)
-            self._update_paths(output_path, output_config_path)
+            output_config_path = self._update_paths(output_path, output_config_path, model_item, model_full_name)
             return output_model_path, output_config_path, model_item
 
         # Models with a `model_class` are loaded from the whole directory
@@ -442,7 +443,9 @@ class ModelManager:
             if not output_config_path.is_file():
                 default_config = TortoiseConfig() if model == "tortoise-v2" else KNNVCConfig()
                 default_config.save_json(output_config_path)
-        self._update_paths(output_path, output_config_path)
+            return output_model_path, output_config_path, model_item
+        if output_config_path.is_file():
+            output_config_path = self._update_paths(output_path, output_config_path, model_item, model_full_name)
         return output_model_path, output_config_path, model_item
 
     @staticmethod
@@ -496,84 +499,30 @@ class ModelManager:
                 speaker_encoder_file = f
         return speaker_encoder_file
 
-    def _update_paths(self, output_path: Path, config_path: Path) -> None:
-        """Update paths for certain files in config.json after download.
+    def _update_paths(self, output_path: Path, config_path: Path, model_item: ModelItem, model_full_name: str) -> Path:
+        """Point paths in a downloaded config to the downloaded files.
+
+        Configs of models in the Coqui model folder are updated in place. Files
+        in the Hugging Face cache must not be modified, so for models stored
+        there, the updated config is saved in the Coqui model folder instead.
 
         Args:
-            output_path (str): local path the model is downloaded to.
-            config_path (str): local config.json path.
+            output_path: Directory the model was downloaded to.
+            config_path: Path to the downloaded config.json.
+            model_item: Model information from `.models.json`.
+            model_full_name: Name of the model folder in the Coqui model folder.
+
+        Returns:
+            Path to the config with updated paths.
         """
         config = load_config(config_path)
-        has_changes = False
-
-        def _set_path(field_name: str, new_path: Path) -> bool:
-            """Set path in config if it differs from current value.
-
-            Returns:
-                bool: True if the value was changed, False otherwise.
-            """
-            keys = field_name.split(".")
-            sub_conf = config
-            for key in keys[:-1]:
-                if key not in sub_conf:
-                    return False
-                sub_conf = sub_conf[key]
-            if keys[-1] not in sub_conf:
-                return False
-
-            current_value = sub_conf[keys[-1]]
-
-            if isinstance(current_value, list):
-                current_value = current_value[0] if current_value else ""
-                new_value = [new_path]
-            else:
-                new_value = new_path
-
-            if current_value and Path(current_value) == new_path:
-                return False
-            sub_conf[keys[-1]] = new_value
-            return True
-
-        def _update_path(field_name: str, new_path: Path) -> bool:
-            if not new_path.is_file():
-                return False
-
-            changed = _set_path(field_name, new_path)
-            if not field_name.startswith("audio"):
-                changed |= _set_path(f"model_args.{field_name}", new_path)
-            return changed
-
-        default_names = {
-            "audio.stats_path": ["scale_stats.npy"],
-            "d_vector_file": ["speakers.json", "speakers.pth"],
-            "speakers_file": ["speaker_ids.json", "speaker_ids.pth"],
-            "language_ids_file": ["language_ids.json"],
-            "speaker_encoder_model_path": ["model_se.pth", "model_se.pth.tar"],
-            "speaker_encoder_config_path": ["config_se.json"],
-        }
-
-        for field_name, defaults in default_names.items():
-            name = config.get(field_name) or ""
-            if isinstance(name, list):
-                name = name[0]
-            name = Path(name).name
-
-            model_args_name = ""
-            if config.get("model_args"):
-                model_args_name = config["model_args"].get(field_name) or ""
-                if isinstance(model_args_name, list):
-                    model_args_name = model_args_name[0]
-                model_args_name = Path(model_args_name).name
-
-            if _update_path(field_name, output_path / name) or _update_path(field_name, output_path / model_args_name):
-                has_changes = True
-                continue
-            for default in defaults:
-                if _update_path(field_name, output_path / default):
-                    has_changes = True
-
-        if has_changes:
-            config.save_json(config_path)
+        if not resolve_model_paths(config, output_path):
+            return config_path
+        if "repo_id" in model_item:
+            config_path = self.output_prefix / model_full_name / "config.json"
+            config_path.parent.mkdir(parents=True, exist_ok=True)
+        config.save_json(config_path)
+        return config_path
 
     @staticmethod
     def _download_zip_file(file_url: str, output_folder: Path, progress_bar: bool) -> None:

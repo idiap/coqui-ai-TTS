@@ -1,11 +1,13 @@
 import json
 from pathlib import Path
 
+import pytest
 import torch
 from trainer.io import save_checkpoint
 
 from tests import get_tests_input_path
-from TTS.config import load_config
+from TTS.config import load_config, resolve_model_paths
+from TTS.tts.configs.vits_config import VitsConfig
 from TTS.tts.models import setup_model
 from TTS.utils.manage import ModelManager
 
@@ -110,3 +112,94 @@ def test_download_model_custom_loader(tmp_path):
 
     assert model_path == manager.output_prefix / "tts_models--en--test--model"
     assert config_path is None
+
+
+def test_resolve_model_paths(tmp_path):
+    """Paths are pointed to files in the model directory, by configured or default name."""
+    config = load_config(str(TTS_CONFIG))
+    config.speakers_file = "/training/run/custom_speakers.pth"
+    config.d_vector_file = ["/training/run/embeddings.json"]
+    config.language_ids_file = "/training/run/language_ids.json"
+    (tmp_path / "custom_speakers.pth").touch()
+    (tmp_path / "speakers.pth").touch()
+    (tmp_path / "speakers.json").touch()
+
+    assert resolve_model_paths(config, tmp_path)
+
+    # Configured file name, even if a file with a default name exists
+    assert config.speakers_file == str(tmp_path / "custom_speakers.pth")
+    # Preferred default name, since the configured file doesn't exist
+    assert config.d_vector_file == [str(tmp_path / "speakers.pth")]
+    # Unchanged, no matching file
+    assert config.language_ids_file == "/training/run/language_ids.json"
+    assert not resolve_model_paths(config, tmp_path)
+
+
+@pytest.mark.parametrize("d_vector_name", ["embeddings.json", "speakers.pth"])
+def test_resolve_model_paths_speaker_ids_are_not_d_vectors(tmp_path, d_vector_name):
+    """The speaker IDs saved as speakers.pth during training aren't used as d-vector file."""
+    config = VitsConfig()
+    d_vector_files = [f"/dataset/{d_vector_name}", "/dataset2/speakers.pth"]
+    config.model_args.d_vector_file = d_vector_files
+    config.model_args.speakers_file = "/training/run/speakers.pth"
+    (tmp_path / "speakers.pth").touch()
+
+    resolve_model_paths(config, tmp_path)
+
+    assert config.model_args.speakers_file == str(tmp_path / "speakers.pth")
+    assert config.model_args.d_vector_file == d_vector_files
+
+
+def _fake_hf_snapshot(tmp_path: Path) -> tuple[Path, Path]:
+    """Create a model in a fake Hugging Face cache, where files are symlinks to blobs.
+
+    Returns:
+        The snapshot directory and the config blob.
+    """
+    blobs = tmp_path / "hf_cache" / "blobs"
+    snapshot = tmp_path / "hf_cache" / "snapshots" / "abc123"
+    blobs.mkdir(parents=True)
+    snapshot.mkdir(parents=True)
+    config = load_config(str(TTS_CONFIG))
+    config.speakers_file = "/training/run/speaker_ids.json"
+    save_checkpoint(config, setup_model(config), str(snapshot), current_step=1, epoch=1)
+    (snapshot / "speaker_ids.json").write_text("{}")
+    config_blob = blobs / "config"
+    config.save_json(str(config_blob))
+    (snapshot / "config.json").symlink_to(config_blob)
+    return snapshot, config_blob
+
+
+def test_hf_cache_is_not_modified(tmp_path, monkeypatch):
+    """Paths in configs from the Hugging Face cache are only updated in memory or in a copy."""
+    manager = _manager(tmp_path, {"repo_id": "test/model", "default_vocoder": None})
+    snapshot, config_blob = _fake_hf_snapshot(tmp_path)
+    monkeypatch.setattr(manager, "_download_hf_model", lambda model_item: snapshot)
+    original_config = config_blob.read_text()
+
+    loaded = manager.load_model(MODEL_NAME)
+    assert loaded.config.speakers_file == str(snapshot / "speaker_ids.json")
+    assert config_blob.read_text() == original_config
+
+    model_path, config_path, _ = manager.download_model(MODEL_NAME)
+    assert model_path == snapshot / "checkpoint_1.pth"
+    assert config_path == manager.get_model_dir(MODEL_NAME) / "config.json"
+    assert load_config(str(config_path)).speakers_file == str(snapshot / "speaker_ids.json")
+    assert config_blob.read_text() == original_config
+
+
+def test_download_model_updates_paths_in_place(tmp_path):
+    """Configs of models in the Coqui model folder are updated in place."""
+    manager = _manager(tmp_path, {"github_rls_url": "https://example.com/unused.zip", "default_vocoder": None})
+    model_dir = manager.output_prefix / "tts_models--en--test--model"
+    model_dir.mkdir(parents=True)
+    config = load_config(str(TTS_CONFIG))
+    config.speakers_file = "/training/run/speaker_ids.json"
+    config.save_json(str(model_dir / "config.json"))
+    save_checkpoint(config, setup_model(config), str(model_dir), current_step=1, epoch=1)
+    (model_dir / "speaker_ids.json").write_text("{}")
+
+    _, config_path, _ = manager.download_model(MODEL_NAME)
+
+    assert config_path == model_dir / "config.json"
+    assert load_config(str(config_path)).speakers_file == str(model_dir / "speaker_ids.json")
