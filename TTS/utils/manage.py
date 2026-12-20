@@ -326,19 +326,21 @@ class ModelManager:
             if not any(output_path.iterdir()):  # can contain cached voices
                 output_path.rmdir()
             raise RuntimeError(" [!] You must agree to the terms of service to use this model.")
-        logger.info("Downloading model to %s", output_path)
-        try:
-            if "fairseq" in model_name:
-                self.download_fairseq_model(model_name, output_path)
-            elif "github_rls_url" in model_item:
-                self._download_github_model(model_item, output_path)
-            elif "repo_id" in model_item:
-                output_path = self._download_hf_model(model_item)
-
-        except requests.RequestException as e:
-            logger.exception("Failed to download the model file to %s", output_path)
-            rmtree(output_path)
-            raise
+        if "repo_id" in model_item:
+            # Files go to the Hugging Face cache, output_path only keeps other files, e.g. cached voices
+            output_path = self._download_hf_model(model_item)
+            logger.info("Using model files from %s", output_path)
+        else:
+            logger.info("Downloading model to %s", output_path)
+            try:
+                if "fairseq" in model_name:
+                    self.download_fairseq_model(model_name, output_path)
+                elif "github_rls_url" in model_item:
+                    self._download_github_model(model_item, output_path)
+            except requests.RequestException:
+                logger.exception("Failed to download the model file to %s", output_path)
+                rmtree(output_path)
+                raise
         self.print_model_license(model_item=model_item)
         return output_path
 
