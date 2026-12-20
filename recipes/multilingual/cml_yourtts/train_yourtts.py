@@ -100,31 +100,31 @@ def main():
         language="fr",
     )
 
-    du_config = BaseDatasetConfig(
+    nl_config = BaseDatasetConfig(
         formatter="cml_tts",
         dataset_name="cml_tts",
         meta_file_train="train.csv",
         meta_file_val="",
         path=os.path.join(CML_DATASET_PATH, "cml_tts_dataset_dutch_v0.1/"),
-        language="du",
+        language="nl",
     )
 
-    ge_config = BaseDatasetConfig(
+    de_config = BaseDatasetConfig(
         formatter="cml_tts",
         dataset_name="cml_tts",
         meta_file_train="train.csv",
         meta_file_val="",
         path=os.path.join(CML_DATASET_PATH, "cml_tts_dataset_german_v0.1/"),
-        language="ge",
+        language="de",
     )
 
-    sp_config = BaseDatasetConfig(
+    es_config = BaseDatasetConfig(
         formatter="cml_tts",
         dataset_name="cml_tts",
         meta_file_train="train.csv",
         meta_file_val="",
         path=os.path.join(CML_DATASET_PATH, "cml_tts_dataset_spanish_v0.1/"),
-        language="sp",
+        language="es",
     )
 
     # Add here all datasets configs Note: If you want to add new datasets, just add them here and it will automatically compute the speaker embeddings (d-vectors) for this new dataset :)
@@ -134,9 +134,9 @@ def main():
         pl_config,
         it_config,
         fr_config,
-        du_config,
-        ge_config,
-        sp_config,
+        nl_config,
+        de_config,
+        es_config,
     ]
 
     ### Extract speaker embeddings
@@ -265,9 +265,9 @@ def main():
             ["You'll have the view of the top of the mountain that you climb.", "LTTS_6574", None, "en"],
             ["When you don\u2019t take any risks, you risk everything.", "LTTS_6206", None, "en"],
             ["Are necessary too many years of work to succeed overnight.", "LTTS_5717", None, "en"],
-            ["Je hebt uitzicht op de top van de berg die je beklimt.", "960", None, "du"],
-            ["Als je geen risico neemt, riskeer je alles.", "2450", None, "du"],
-            ["Zijn te veel jaren werk nodig om van de ene op de andere dag te slagen.", "10984", None, "du"],
+            ["Je hebt uitzicht op de top van de berg die je beklimt.", "960", None, "nl"],
+            ["Als je geen risico neemt, riskeer je alles.", "2450", None, "nl"],
+            ["Zijn te veel jaren werk nodig om van de ene op de andere dag te slagen.", "10984", None, "nl"],
             ["Vous aurez la vue sur le sommet de la montagne que vous gravirez.", "6381", None, "fr"],
             ["Quand tu ne prends aucun risque, tu risques tout.", "2825", None, "fr"],
             [
@@ -276,9 +276,9 @@ def main():
                 None,
                 "fr",
             ],
-            ["Sie haben die Aussicht auf die Spitze des Berges, den Sie erklimmen.", "2314", None, "ge"],
-            ["Wer nichts riskiert, riskiert alles.", "7483", None, "ge"],
-            ["Es sind zu viele Jahre Arbeit notwendig, um \u00fcber Nacht erfolgreich zu sein.", "12461", None, "ge"],
+            ["Sie haben die Aussicht auf die Spitze des Berges, den Sie erklimmen.", "2314", None, "de"],
+            ["Wer nichts riskiert, riskiert alles.", "7483", None, "de"],
+            ["Es sind zu viele Jahre Arbeit notwendig, um \u00fcber Nacht erfolgreich zu sein.", "12461", None, "de"],
             ["Avrai la vista della cima della montagna che sali.", "4998", None, "it"],
             ["Quando non corri alcun rischio, rischi tutto.", "6744", None, "it"],
             ["Are necessary too many years of work to succeed overnight.", "1157", None, "it"],
@@ -295,13 +295,13 @@ def main():
                 None,
                 "pl",
             ],
-            ["Tendr\u00e1s la vista de la cima de la monta\u00f1a que subes", "101", None, "sp"],
-            ["Cuando no te arriesgas, lo arriesgas todo.", "5922", None, "sp"],
+            ["Tendr\u00e1s la vista de la cima de la monta\u00f1a que subes", "101", None, "es"],
+            ["Cuando no te arriesgas, lo arriesgas todo.", "5922", None, "es"],
             [
                 "Son necesarios demasiados a\u00f1os de trabajo para triunfar de la noche a la ma\u00f1ana.",
                 "10246",
                 None,
-                "sp",
+                "es",
             ],
         ],
         # Enable the weighted sampler
