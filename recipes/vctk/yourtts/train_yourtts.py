@@ -82,12 +82,7 @@ def main():
     DATASETS_CONFIG_LIST = [vctk_config]
 
     ### Extract speaker embeddings
-    SPEAKER_ENCODER_CHECKPOINT_PATH = (
-        "https://github.com/coqui-ai/TTS/releases/download/speaker_encoder_model/model_se.pth.tar"
-    )
-    SPEAKER_ENCODER_CONFIG_PATH = (
-        "https://github.com/coqui-ai/TTS/releases/download/speaker_encoder_model/config_se.json"
-    )
+    SPEAKER_ENCODER = "tts-hub/speaker_encoder_hasp"  # Hugging Face repository ID
 
     D_VECTOR_FILES = []  # List of speaker embeddings/d-vectors to be used during the training
 
@@ -98,9 +93,9 @@ def main():
         if not os.path.isfile(embeddings_file):
             print(f">>> Computing the speaker embeddings for the {dataset_conf.dataset_name} dataset")
             compute_embeddings(
-                SPEAKER_ENCODER_CHECKPOINT_PATH,
-                SPEAKER_ENCODER_CONFIG_PATH,
-                embeddings_file,
+                SPEAKER_ENCODER,
+                config_path="",
+                output_path=embeddings_file,
                 old_speakers_file=None,
                 config_dataset_path=None,
                 formatter_name=dataset_conf.formatter,
@@ -129,8 +124,7 @@ def main():
         use_d_vector_file=True,
         d_vector_dim=512,
         num_layers_text_encoder=10,
-        speaker_encoder_model_path=SPEAKER_ENCODER_CHECKPOINT_PATH,
-        speaker_encoder_config_path=SPEAKER_ENCODER_CONFIG_PATH,
+        speaker_encoder_model_path=SPEAKER_ENCODER,
         resblock_type_decoder="2",  # In the paper, we accidentally trained the YourTTS using ResNet blocks type 2, if you like you can use the ResNet blocks type 1 like the VITS model
         # Useful parameters to enable the Speaker Consistency Loss (SCL) described in the paper
         # use_speaker_encoder_as_loss=True,
