@@ -60,6 +60,15 @@ def test_clone_voice_file_and_metadata(cloner, tmp_path):
     assert sorted(p.name for p in tmp_path.iterdir()) == ["voices"]
 
 
+@pytest.mark.parametrize("speaker_id", [None, ""])
+def test_clone_voice_without_speaker_id_is_not_cached(cloner, tmp_path, speaker_id):
+    voice = cloner.clone_voice("x.wav", speaker_id, tmp_path)
+    assert torch.equal(voice["emb"], torch.ones(2))
+    assert list(tmp_path.iterdir()) == []
+    with pytest.raises(RuntimeError, match="Neither `speaker_wav` nor `speaker_id`"):
+        cloner.clone_voice(None, speaker_id, tmp_path)
+
+
 def test_load_voice_file_not_found(cloner, tmp_path):
     with pytest.raises(FileNotFoundError, match=r"`my_voice\.pth` for speaker `my\.voice`"):
         cloner.load_voice_file("my.voice", tmp_path)

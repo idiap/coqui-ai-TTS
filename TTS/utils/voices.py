@@ -83,7 +83,7 @@ class CloningMixin:
             speaker_wav:
                 Path(s) to the reference audio files.
             speaker_id:
-                Speaker ID to be assigned when saving the voice (if not ``None``).
+                Speaker ID to be assigned when saving the voice (if not ``None`` or empty).
             voice_dir:
                 Directory to save the voice (if not ``None``).
             **generate_kwargs:
@@ -91,7 +91,7 @@ class CloningMixin:
 
         """
         if speaker_wav is None or (isinstance(speaker_wav, list) and len(speaker_wav) == 0):
-            if speaker_id is None:
+            if not speaker_id:
                 msg = "Neither `speaker_wav` nor `speaker_id` was specified"
                 raise RuntimeError(msg)
             if voice_dir is None:
@@ -100,7 +100,7 @@ class CloningMixin:
             return self.load_voice_file(speaker_id, voice_dir)
         voice, model_metadata = self._clone_voice(speaker_wav, **generate_kwargs)
         logger.info("Generated voice from reference audio")
-        if speaker_id is not None and voice_dir is not None:
+        if speaker_id and voice_dir is not None:
             speaker_id_slug = slugify(speaker_id)
             voice_fn = Path(voice_dir) / f"{speaker_id_slug}.pth"
             voice_fn.parent.mkdir(exist_ok=True, parents=True)
