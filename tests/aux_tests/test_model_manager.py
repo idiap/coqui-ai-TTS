@@ -49,6 +49,19 @@ def test_load_model_coqui_format(tmp_path):
         assert torch.equal(expected, actual), name
 
 
+def test_declined_tos_keeps_cached_voices(tmp_path, monkeypatch):
+    monkeypatch.delenv("COQUI_TOS_AGREED", raising=False)
+    monkeypatch.setattr("builtins.input", lambda _: "n")
+    manager = _manager(tmp_path, {"repo_id": "test/model", "tos_required": True, "default_vocoder": None})
+    voice = manager.get_model_dir(MODEL_NAME) / "voices" / "speaker.pth"
+    voice.parent.mkdir(parents=True)
+    voice.touch()
+
+    with pytest.raises(RuntimeError, match="You must agree to the terms of service"):
+        manager.load_model(MODEL_NAME)
+    assert voice.is_file()
+
+
 def test_load_model_custom_loader(tmp_path):
     """Models in other formats are loaded with the model_class and loader given in .models.json."""
     manager = _manager(
