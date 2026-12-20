@@ -191,7 +191,7 @@
             "vctk": {
                 "vits": {
                     "description": "VITS End2End TTS model trained on VCTK dataset with 109 different speakers with EN accent.",
-                    "github_rls_url": "https://github.com/coqui-ai/TTS/releases/download/v0.6.1_models/tts_models--en--vctk--vits.zip",
+                    "repo_id": "tts-hub/vits-en-vctk",
                     "default_vocoder": null,
                     "author": "Eren @erogol",
                     "license": "apache 2.0",
