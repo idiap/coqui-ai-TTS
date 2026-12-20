@@ -2,6 +2,7 @@ import importlib
 import json
 import logging
 import os
+import re
 import tarfile
 import zipfile
 from contextlib import nullcontext
@@ -458,8 +459,13 @@ class ModelManager:
         for f in output_path.iterdir():
             if f.name in ["model_file.pth", "model_file.pth.tar", "model.pth", "checkpoint.pth"]:
                 model_file = f
-            elif f.name == "config.json":
-                config_file = f
+        if model_file is None:
+            # Checkpoints saved during training, use the latest one
+            steps = {
+                int(m[1]): f for f in output_path.iterdir() if (m := re.fullmatch(r"checkpoint_(\d+)\.pth", f.name))
+            }
+            if steps:
+                model_file = steps[max(steps)]
         if model_file is None:
             checkpoints = list(output_path.rglob("*.pt*"))
             if len(checkpoints) == 1:

@@ -1,6 +1,17 @@
 {
     "tts_models": {
         "multilingual": {
+            "cml-tts": {
+                "your_tts": {
+                    "description": "YourTTS model accompanying the paper https://arxiv.org/abs/2306.10097",
+                    "repo_id": "tts-hub/yourtts_cml",
+                    "ignore": ["trainer_0_log.txt"],
+                    "default_vocoder": null,
+                    "author": "@freds0",
+                    "license": "CC BY-NC-ND 4.0",
+                    "contact": "fred.santos.oliveira@gmail.com"
+                }
+            },
             "multi-dataset": {
                 "xtts_v2": {
                     "description": "XTTS-v2.0.3 by Coqui with 17 languages.",
@@ -20,7 +31,7 @@
                     "tos_required": true
                 },
                 "your_tts": {
-                    "description": "Your TTS model accompanying the paper https://arxiv.org/abs/2112.02418",
+                    "description": "YourTTS model accompanying the paper https://arxiv.org/abs/2112.02418",
                     "github_rls_url": "https://github.com/coqui-ai/TTS/releases/download/v0.10.1_models/tts_models--multilingual--multi-dataset--your_tts.zip",
                     "default_vocoder": null,
                     "license": "CC BY-NC-ND 4.0",

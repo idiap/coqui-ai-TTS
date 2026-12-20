@@ -79,6 +79,13 @@ def test_load_model_custom_loader(tmp_path):
     assert loaded.model_dir == manager.output_prefix / "tts_models--en--test--model"
 
 
+def test_find_files_uses_latest_checkpoint(tmp_path):
+    for name in ("checkpoint_900.pth", "checkpoint_10000.pth", "checkpoint_2000.pth", "config.json"):
+        (tmp_path / name).touch()
+
+    assert ModelManager._find_files(tmp_path) == (tmp_path / "checkpoint_10000.pth", tmp_path / "config.json")
+
+
 def test_download_model_coqui_format(tmp_path):
     manager = _manager(tmp_path, {"github_rls_url": "https://example.com/unused.zip", "default_vocoder": None})
     model_dir = manager.output_prefix / "tts_models--en--test--model"
