@@ -10,6 +10,7 @@ from TTS.config import (
     BaseTrainingConfig,
 )
 from TTS.config.shared_configs import ModelArgs, length_limits_inf_to_none
+from TTS.utils.generic_utils import is_hf_repo_id
 
 
 @dataclass
@@ -362,7 +363,9 @@ class BaseTTSConfig(BaseTrainingConfig):
 
     @property
     def supports_cloning(self) -> bool:
-        return self._supports_cloning or (
-            Path(self.model_args.get("speaker_encoder_model_path", "")).is_file()
-            and Path(self.model_args.get("speaker_encoder_config_path", "")).is_file()
+        encoder_path = self.model_args.get("speaker_encoder_model_path", "")
+        return (
+            self._supports_cloning
+            or is_hf_repo_id(encoder_path)
+            or (Path(encoder_path).is_file() and Path(self.model_args.get("speaker_encoder_config_path", "")).is_file())
         )

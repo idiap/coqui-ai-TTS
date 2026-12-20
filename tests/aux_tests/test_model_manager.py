@@ -150,6 +150,32 @@ def test_resolve_model_paths_speaker_ids_are_not_d_vectors(tmp_path, d_vector_na
     assert config.model_args.d_vector_file == d_vector_files
 
 
+def test_resolve_model_paths_keeps_existing_path(tmp_path):
+    """Files with a default name don't replace a configured file that exists elsewhere."""
+    d_vector_file = tmp_path / "embeddings.pth"
+    d_vector_file.touch()
+    model_dir = tmp_path / "model"
+    model_dir.mkdir()
+    (model_dir / "speakers.pth").touch()
+    config = VitsConfig()
+    config.model_args.d_vector_file = [str(d_vector_file)]
+
+    assert not resolve_model_paths(config, model_dir)
+    assert config.model_args.d_vector_file == [str(d_vector_file)]
+
+
+def test_resolve_model_paths_keeps_hf_repo_id(tmp_path):
+    """A speaker encoder given as a Hugging Face repository ID isn't replaced by a bundled copy."""
+    config = VitsConfig()
+    config.model_args.speaker_encoder_model_path = "tts-hub/speaker_encoder_hasp"
+    (tmp_path / "model_se.pth").touch()
+    (tmp_path / "config_se.json").touch()
+
+    resolve_model_paths(config, tmp_path)
+
+    assert config.model_args.speaker_encoder_model_path == "tts-hub/speaker_encoder_hasp"
+
+
 def _fake_hf_snapshot(tmp_path: Path) -> tuple[Path, Path]:
     """Create a model in a fake Hugging Face cache, where files are symlinks to blobs.
 

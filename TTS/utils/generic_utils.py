@@ -167,6 +167,31 @@ def optional_to_str(x: Any | None) -> str:
     return "" if x is None else str(x)
 
 
+# Suffixes of model files, so that missing local files aren't mistaken for repository IDs
+_MODEL_FILE_SUFFIXES = {".bin", ".ckpt", ".json", ".npy", ".pt", ".pth", ".safetensors", ".tar", ".yaml", ".yml"}
+
+
+def is_hf_repo_id(path: str | os.PathLike[Any] | None) -> bool:
+    """Check whether the path is a Hugging Face repository ID (``owner/name``).
+
+    Existing local paths, URLs and paths ending in a model file suffix are never
+    treated as repository IDs.
+    """
+    from huggingface_hub.errors import HFValidationError
+    from huggingface_hub.utils import validate_repo_id
+
+    if not path:
+        return False
+    path = str(path)
+    if "://" in path or path.count("/") != 1 or Path(path).suffix in _MODEL_FILE_SUFFIXES or Path(path).exists():
+        return False
+    try:
+        validate_repo_id(path)
+    except HFValidationError:
+        return False
+    return True
+
+
 def warn_synthesize_config_deprecated() -> None:
     warnings.warn(
         "The `config` argument of synthesize() is deprecated and will be removed soon. You can safely leave it out.",

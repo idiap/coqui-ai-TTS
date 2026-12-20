@@ -341,11 +341,10 @@ class Vits(BaseTTS):
 
         # TODO: make this a function
         if self.args.use_speaker_encoder_as_loss:
-            if self.speaker_manager.encoder is None and (
-                not self.args.speaker_encoder_model_path or not self.args.speaker_encoder_config_path
-            ):
+            if self.speaker_manager.encoder is None:
                 raise RuntimeError(
-                    " [!] To use the speaker consistency loss (SCL) you need to specify speaker_encoder_model_path and speaker_encoder_config_path !!"
+                    " [!] To use the speaker consistency loss (SCL) you need to specify speaker_encoder_model_path"
+                    " (a Hugging Face repository ID or a file path) and, for a file path, speaker_encoder_config_path !!"
                 )
 
             self.speaker_manager.encoder.eval()

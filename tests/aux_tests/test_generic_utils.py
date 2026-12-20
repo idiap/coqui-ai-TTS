@@ -1,7 +1,7 @@
 import pytest
 import torch
 
-from TTS.utils.generic_utils import resolve_device, select_device, slugify
+from TTS.utils.generic_utils import is_hf_repo_id, resolve_device, select_device, slugify
 
 
 @pytest.mark.parametrize(
@@ -46,3 +46,31 @@ def test_select_device(monkeypatch):
         assert select_device("meta", use_cuda=True, arg_name="--use_cuda") == torch.device("cuda")
     with pytest.warns(DeprecationWarning):
         assert select_device(None, use_cuda=False) == torch.device("cpu")
+
+
+@pytest.mark.parametrize(
+    "path, expected",
+    [
+        ("tts-hub/speaker_encoder_hasp", True),
+        ("owner/model.v2", True),
+        ("", False),
+        (None, False),
+        ("model", False),  # no owner
+        ("a/b/c", False),
+        ("../encoder/model_se.pth", False),
+        ("run_dir/model_se.pth", False),  # missing local file
+        ("encoder/config.json", False),
+        ("stats/scale_stats.npy", False),
+        ("https://huggingface.co/owner/name", False),
+        ("owner/name with spaces", False),
+    ],
+)
+def test_is_hf_repo_id(path, expected):
+    assert is_hf_repo_id(path) == expected
+
+
+def test_is_hf_repo_id_existing_path(tmp_path, monkeypatch):
+    """Existing local paths take precedence over repository IDs."""
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "owner" / "name").mkdir(parents=True)
+    assert not is_hf_repo_id("owner/name")

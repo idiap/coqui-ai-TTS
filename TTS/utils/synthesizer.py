@@ -222,7 +222,7 @@ class Synthesizer(nn.Module):
         self.output_sample_rate = self.tts_config.audio.get("output_sample_rate", self.tts_config.audio["sample_rate"])
 
         model_args = self.tts_config.get("model_args")
-        if not self.encoder_checkpoint and model_args is not None and model_args.get("speaker_encoder_config_path"):
+        if not self.encoder_checkpoint and model_args is not None and model_args.get("speaker_encoder_model_path"):
             self.encoder_checkpoint = model_args.speaker_encoder_model_path
             self.encoder_config = model_args.speaker_encoder_config_path
 

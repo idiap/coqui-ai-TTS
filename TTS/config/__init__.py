@@ -9,7 +9,7 @@ import yaml
 from coqpit import Coqpit
 
 from TTS.config.shared_configs import BaseAudioConfig, BaseDatasetConfig, BaseTrainingConfig
-from TTS.utils.generic_utils import find_module
+from TTS.utils.generic_utils import find_module, is_hf_repo_id
 
 
 def read_json_with_comments(json_path):
@@ -136,9 +136,10 @@ def resolve_model_paths(config: Coqpit, model_dir: str | os.PathLike[Any]) -> bo
     Configs of pre-trained models usually contain paths from the machine they
     were trained on. For each field in `_MODEL_FILE_FIELDS`, both at the top
     level and in `model_args`, this looks for a file in `model_dir` with the
-    file name of the configured path, or else with one of the default file
-    names, and updates the field if one is found. The config is changed in
-    place, nothing is written to disk.
+    file name of the configured path, and updates the field if one is found.
+    Otherwise, if the configured path doesn't exist either, it looks for one of
+    the default file names. The config is changed in place, nothing is written
+    to disk.
 
     Training saves the speaker IDs as `speakers.pth`, which is also a common name
     for d-vector files. A file configured as `speakers_file` is therefore not used
@@ -171,10 +172,6 @@ def resolve_model_paths(config: Coqpit, model_dir: str | os.PathLike[Any]) -> bo
         if isinstance(value, list):
             value = value[0] if value else None
         return value
-
-    def _file_name(field_name: str) -> str:
-        value = _value(field_name)
-        return Path(value).name if value else ""
 
     def _set_path(field_name: str, new_path: Path) -> bool:
         """Set the field to the new path if it differs from the current value."""
@@ -210,7 +207,13 @@ def resolve_model_paths(config: Coqpit, model_dir: str | os.PathLike[Any]) -> bo
 
     has_changes = False
     for field_name, default_names in _MODEL_FILE_FIELDS.items():
-        candidates = [_file_name(field_name), _file_name(f"model_args.{field_name}"), *default_names]
+        configured_paths = [path for path in (_value(field_name), _value(f"model_args.{field_name}")) if path]
+        if field_name == "speaker_encoder_model_path" and any(is_hf_repo_id(path) for path in configured_paths):
+            # Downloaded from the Hugging Face Hub when needed
+            continue
+        candidates = [Path(path).name for path in configured_paths]
+        if not any(Path(path).is_file() for path in configured_paths):
+            candidates += default_names
         if field_name == "d_vector_file":
             candidates = [name for name in candidates if name not in speaker_id_names]
         for name in candidates:
