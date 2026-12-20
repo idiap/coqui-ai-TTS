@@ -70,10 +70,10 @@ jobs:
       - name: Install custom Trainer and/or Coqpit if requested
         run: |
           if [[ -n "${{ github.event.inputs.trainer_branch }}" ]]; then
-            uv add git+https://github.com/idiap/coqui-ai-Trainer --branch ${{ github.event.inputs.trainer_branch }}
+            uv add --no-sync git+https://github.com/idiap/coqui-ai-Trainer --branch ${{ github.event.inputs.trainer_branch }}
           fi
           if [[ -n "${{ github.event.inputs.coqpit_branch }}" ]]; then
-            uv add git+https://github.com/idiap/coqui-ai-coqpit --branch ${{ github.event.inputs.coqpit_branch }}
+            uv add --no-sync git+https://github.com/idiap/coqui-ai-coqpit --branch ${{ github.event.inputs.coqpit_branch }}
           fi
       - name: Unit tests
         run: >
@@ -114,10 +114,10 @@ jobs:
       - name: Install custom Trainer and/or Coqpit if requested
         run: |
           if [[ -n "${{ github.event.inputs.trainer_branch }}" ]]; then
-            uv add git+https://github.com/idiap/coqui-ai-Trainer --branch ${{ github.event.inputs.trainer_branch }}
+            uv add --no-sync git+https://github.com/idiap/coqui-ai-Trainer --branch ${{ github.event.inputs.trainer_branch }}
           fi
           if [[ -n "${{ github.event.inputs.coqpit_branch }}" ]]; then
-            uv add git+https://github.com/idiap/coqui-ai-coqpit --branch ${{ github.event.inputs.coqpit_branch }}
+            uv add --no-sync git+https://github.com/idiap/coqui-ai-coqpit --branch ${{ github.event.inputs.coqpit_branch }}
           fi
       - name: Integration tests for shard ${{ matrix.shard }}
         run: |
@@ -158,10 +158,10 @@ jobs:
       - name: Install custom Trainer and/or Coqpit if requested
         run: |
           if [[ -n "${{ github.event.inputs.trainer_branch }}" ]]; then
-            uv add git+https://github.com/idiap/coqui-ai-Trainer --branch ${{ github.event.inputs.trainer_branch }}
+            uv add --no-sync git+https://github.com/idiap/coqui-ai-Trainer --branch ${{ github.event.inputs.trainer_branch }}
           fi
           if [[ -n "${{ github.event.inputs.coqpit_branch }}" ]]; then
-            uv add git+https://github.com/idiap/coqui-ai-coqpit --branch ${{ github.event.inputs.coqpit_branch }}
+            uv add --no-sync git+https://github.com/idiap/coqui-ai-coqpit --branch ${{ github.event.inputs.coqpit_branch }}
           fi
       - name: Zoo tests
         run: uv run --extra cpu --extra codec --extra server --extra languages make test_zoo
@@ -196,10 +196,10 @@ jobs:
       - name: Install custom Trainer and/or Coqpit if requested
         run: |
           if [[ -n "${{ github.event.inputs.trainer_branch }}" ]]; then
-            uv add git+https://github.com/idiap/coqui-ai-Trainer --branch ${{ github.event.inputs.trainer_branch }}
+            uv add --no-sync git+https://github.com/idiap/coqui-ai-Trainer --branch ${{ github.event.inputs.trainer_branch }}
           fi
           if [[ -n "${{ github.event.inputs.coqpit_branch }}" ]]; then
-            uv add git+https://github.com/idiap/coqui-ai-coqpit --branch ${{ github.event.inputs.coqpit_branch }}
+            uv add --no-sync git+https://github.com/idiap/coqui-ai-coqpit --branch ${{ github.event.inputs.coqpit_branch }}
           fi
       - name: Notebook tests
         run: make test_notebook
