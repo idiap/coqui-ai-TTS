@@ -42,6 +42,10 @@ def test_currency() -> None:
     assert phoneme_cleaners("$1.05") == "one dollar five cents"
     assert phoneme_cleaners("¥1") == "one yen"
     assert phoneme_cleaners("It's €10.50") == "It's ten euros fifty cents"
+    # More than two decimals can't be read as cents
+    assert phoneme_cleaners("$3.999") == "three point nine nine nine dollars"
+    assert phoneme_cleaners("$1.005") == "one point zero zero five dollars"
+    assert phoneme_cleaners("$.999") == "zero point nine nine nine dollars"
 
 
 def test_decimal_digits() -> None:

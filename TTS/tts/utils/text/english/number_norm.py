@@ -49,6 +49,9 @@ def __expand_currency(value: str, inflection: dict[float, str]) -> str:
     parts = value.replace(",", "").split(".")
     if len(parts) > 2:
         return f"{value} {inflection[2]}"  # Unexpected format
+    if len(parts) == 2 and len(parts[1]) > 2:
+        # More than two decimals ($3.999) can't be read as cents: read as a decimal number
+        return f"{parts[0] or '0'}.{parts[1]} {inflection[2]}"
     text = []
     integer = int(parts[0]) if parts[0] else 0
     if integer > 0:
