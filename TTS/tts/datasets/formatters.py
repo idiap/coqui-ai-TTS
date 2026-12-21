@@ -127,7 +127,7 @@ def coqui(root_path, meta_file, ignored_speakers=None):
         if len(line.split("|")) != num_cols:
             logger.warning("Missing column in line %d -> %s", idx + 1, line.strip())
     # load metadata
-    with open(Path(root_path) / meta_file, newline="", encoding="utf-8") as f:
+    with open(Path(root_path) / meta_file, newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f, delimiter="|")
         metadata = list(reader)
     assert all(x in metadata[0] for x in ["audio_file", "text"])

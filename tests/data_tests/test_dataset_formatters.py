@@ -1,8 +1,11 @@
 import os
 import unittest
+from pathlib import Path
+
+import pytest
 
 from tests import get_tests_input_path
-from TTS.tts.datasets.formatters import common_voice, register_formatter
+from TTS.tts.datasets.formatters import common_voice, coqui, register_formatter
 
 
 class TestTTSFormatters(unittest.TestCase):
@@ -24,3 +27,17 @@ class TestTTSFormatters(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             register_formatter("custom_formatter", custom_formatter)
+
+
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-8-sig"])
+def test_coqui_utf8_metadata(tmp_path: Path, encoding: str):
+    audio = tmp_path / "sample.wav"
+    audio.touch()
+    metadata = tmp_path / "metadata.csv"
+    metadata.write_text("audio_file|text\nsample.wav|안녕하세요\n", encoding=encoding)
+
+    items = coqui(str(tmp_path), metadata.name)
+
+    assert len(items) == 1
+    assert items[0]["audio_file"] == str(audio)
+    assert items[0]["text"] == "안녕하세요"
