@@ -87,3 +87,7 @@ def test_bark_load_pth_voice(bark, tmp_path):
 def test_bark_load_voice_file_not_found(bark, tmp_path):
     with pytest.raises(FileNotFoundError, match=r"`my_voice\.pth` or \.npz for speaker `my\.voice`"):
         bark.load_voice_file("my.voice", tmp_path)
+
+
+def test_bark_get_voices_without_voice_dir(bark):
+    assert bark.get_voices(None) == {}

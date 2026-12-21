@@ -57,9 +57,8 @@ def mock_loading(monkeypatch):
     """Replace downloading and model construction, returning the mocked `Synthesizer` class."""
     synthesizer_cls = Mock(side_effect=lambda **_: Mock())
     monkeypatch.setattr("TTS.api.Synthesizer", synthesizer_cls)
-    monkeypatch.setattr(
-        TTS, "download_model_by_name", Mock(return_value=(Path("model.pth"), Path("config.json"), None, None))
-    )
+    monkeypatch.setattr("TTS.api.ModelManager.load_model", Mock(side_effect=lambda name: f"loaded {name}"))
+    monkeypatch.setattr(TTS, "_download_vocoder", Mock(return_value=(None, None)))
     return synthesizer_cls
 
 
@@ -69,7 +68,7 @@ def test_load_model_by_name_tts(mock_loading):
     assert tts.synthesizer is model
     assert tts.voice_converter is None
     assert tts.model_name == "tts_models/en/ljspeech/vits"
-    assert mock_loading.call_args.kwargs["tts_checkpoint"] == Path("model.pth")
+    assert mock_loading.call_args.kwargs["tts_model"] == "loaded tts_models/en/ljspeech/vits"
 
 
 def test_load_model_by_name_vc(mock_loading):
@@ -79,7 +78,7 @@ def test_load_model_by_name_vc(mock_loading):
     assert tts.voice_converter is model
     assert tts.synthesizer is None
     assert tts.model_name == "tts_models/en/ljspeech/vits"
-    assert mock_loading.call_args.kwargs["vc_checkpoint"] == Path("model.pth")
+    assert mock_loading.call_args.kwargs["vc_model"] == "loaded voice_conversion_models/multilingual/vctk/freevc24"
 
 
 def test_default_voice_converter_loaded_once(mock_loading):
@@ -88,7 +87,7 @@ def test_default_voice_converter_loaded_once(mock_loading):
     assert tts.voice_converter is voice_converter
     assert tts._get_voice_converter() is voice_converter
     mock_loading.assert_called_once()
-    tts.download_model_by_name.assert_called_once_with(_DEFAULT_VC_MODEL, None)
+    tts.manager.load_model.assert_called_once_with(_DEFAULT_VC_MODEL)
 
 
 def test_local_vocoder_takes_precedence(monkeypatch):
