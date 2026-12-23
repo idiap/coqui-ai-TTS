@@ -11,7 +11,7 @@ from TTS.config import load_config
 from TTS.encoder.models.base_encoder import BaseEncoder
 from TTS.encoder.utils.generic_utils import setup_encoder_model
 from TTS.utils.audio import AudioProcessor
-from TTS.utils.generic_utils import is_pytorch_at_least_2_4, resolve_device
+from TTS.utils.generic_utils import is_hf_repo_id, is_pytorch_at_least_2_4, resolve_device
 
 
 def load_file(path: str | os.PathLike[Any]) -> Any:
@@ -145,7 +145,7 @@ class EmbeddingManager(BaseIDManager):
             else:
                 self.load_embeddings_from_file(embedding_file_path)
 
-        if encoder_model_path and encoder_config_path:
+        if encoder_model_path and (encoder_config_path or is_hf_repo_id(encoder_model_path)):
             self.init_encoder(encoder_model_path, encoder_config_path, device=device)
 
     @property
@@ -311,8 +311,8 @@ class EmbeddingManager(BaseIDManager):
 
     def init_encoder(
         self,
-        model_path: str | os.PathLike[Any],
-        config_path: str | os.PathLike[Any],
+        pretrained_model_name_or_path: str | os.PathLike[Any],
+        config_path: str | os.PathLike[Any] = "",
         use_cuda: bool = False,
         *,
         device: str | torch.device = "cpu",
@@ -320,13 +320,23 @@ class EmbeddingManager(BaseIDManager):
         """Initialize a speaker encoder model.
 
         Args:
-            model_path (str): Model file path.
-            config_path (str): Model config file path.
+            pretrained_model_name_or_path: Model file path, or the ID of a
+                Hugging Face repository containing `pytorch_model.bin` and
+                `config.json`.
+            config_path: Model config file path. Ignored if
+                `pretrained_model_name_or_path` is a Hugging Face repository ID.
             use_cuda (bool, optional): DEPRECATED, use `device="cuda"` instead.
             device: Device to load the encoder on. It can also be moved later
                 with ``manager.encoder.to(device)``.
         """
         device = resolve_device(device, use_cuda=use_cuda)
+        model_path = pretrained_model_name_or_path
+        if is_hf_repo_id(pretrained_model_name_or_path):
+            from huggingface_hub import hf_hub_download
+
+            repo_id = str(pretrained_model_name_or_path)
+            config_path = hf_hub_download(repo_id, "config.json")
+            model_path = hf_hub_download(repo_id, "pytorch_model.bin")
         self.encoder_config = load_config(config_path)
         self.encoder = setup_encoder_model(self.encoder_config)
         self.encoder_criterion = self.encoder.load_checkpoint(

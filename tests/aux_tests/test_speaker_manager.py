@@ -2,6 +2,7 @@
 
 import os
 
+import huggingface_hub
 import numpy as np
 import torch
 
@@ -39,6 +40,26 @@ def test_speaker_embedding(encoder_model_path, encoder_config_path):
     d_vector3 = torch.FloatTensor(d_vector3)
     assert d_vector3.shape[0] == 256
     assert (d_vector - d_vector3).sum() != 0.0
+
+
+def test_speaker_encoder_from_hf_repo_id(encoder_model_path, encoder_config_path, monkeypatch):
+    """A Hugging Face repository ID is downloaded with huggingface_hub, without a config path."""
+    files = {"pytorch_model.bin": encoder_model_path, "config.json": encoder_config_path}
+    downloads = []
+
+    def fake_download(repo_id: str, filename: str) -> str:
+        downloads.append((repo_id, filename))
+        return str(files[filename])
+
+    monkeypatch.setattr(huggingface_hub, "hf_hub_download", fake_download)
+    manager = SpeakerManager(encoder_model_path="owner/speaker_encoder")
+
+    assert manager.encoder is not None
+    assert sorted(downloads) == [
+        ("owner/speaker_encoder", "config.json"),
+        ("owner/speaker_encoder", "pytorch_model.bin"),
+    ]
+    assert len(manager.compute_embedding_from_clip(sample_wav_path)) == 256
 
 
 def test_dvector_file_processing():

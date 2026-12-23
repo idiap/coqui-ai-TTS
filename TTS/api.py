@@ -9,11 +9,10 @@ from typing import Any
 
 import torch
 from torch import nn
-from trainer.io import get_user_data_dir
 
 from TTS.config import load_config
 from TTS.utils.generic_utils import resolve_device
-from TTS.utils.manage import ModelManager
+from TTS.utils.manage import ModelItem, ModelManager
 from TTS.utils.sentence_splitters import BaseSentenceSplitter
 from TTS.utils.synthesizer import Synthesizer
 
@@ -114,7 +113,7 @@ class TTS(nn.Module):
                     f'vocoder_name="{model_name}")'
                 )
                 raise ValueError(msg)
-            self.voice_dir = get_user_data_dir("tts") / model_name / "voices"
+            self.voice_dir = self._get_voice_dir(model_name)
             self.load_model_by_name(model_name, vocoder_name)
 
         if model_path:
@@ -122,6 +121,29 @@ class TTS(nn.Module):
 
         if device := resolve_device(None, use_cuda=gpu, arg_name="gpu", replacement=_GPU_REPLACEMENT):
             self.to(device)
+
+    def _get_voice_dir(self, model_name: str) -> Path:
+        """Return the directory for cached voices of a model loaded by name, next to its files."""
+        voice_dir = self.manager.get_model_dir(model_name) / "voices"
+        # TODO: Remove in v0.31. Moves voices from their location in v0.28 and v0.29
+        old_voice_dir = self.manager.output_prefix / model_name / "voices"
+        if old_voice_dir.is_dir() and not voice_dir.exists():
+            try:
+                voice_dir.parent.mkdir(parents=True, exist_ok=True)
+                old_voice_dir.rename(voice_dir)
+            except OSError as e:
+                logger.warning("Could not move cached voices from %s to %s: %s", old_voice_dir, voice_dir, e)
+                return voice_dir
+            logger.info("Moved cached voices from %s to %s", old_voice_dir, voice_dir)
+            # Remove the now empty parent directories of the old location
+            for parent in old_voice_dir.parents:
+                if parent == self.manager.output_prefix:
+                    break
+                try:
+                    parent.rmdir()
+                except OSError:
+                    break
+        return voice_dir
 
     def _target_device(self) -> torch.device | None:
         """Return the device that a newly loaded model should be moved to.
@@ -211,8 +233,15 @@ class TTS(nn.Module):
             The vocoder paths are None if the model doesn't need a separate vocoder.
         """
         model_path, config_path, model_item = self.manager.download_model(model_name)
+        vocoder_path, vocoder_config_path = self._download_vocoder(model_item, vocoder_name)
+        return model_path, config_path, vocoder_path, vocoder_config_path
+
+    def _download_vocoder(
+        self, model_item: ModelItem, vocoder_name: str | None = None
+    ) -> tuple[Path | None, Path | None]:
+        """Download the vocoder for the given model, if it needs one."""
         if (default_vocoder := model_item.get("default_vocoder")) is None:
-            return model_path, config_path, None, None
+            return None, None
         if vocoder_name is None:
             vocoder_name = default_vocoder
         # A local vocoder model will take precedence if already specified in __init__
@@ -221,9 +250,9 @@ class TTS(nn.Module):
             and self.vocoder_path is not None
             and self.vocoder_config_path is not None
         ):
-            return model_path, config_path, Path(self.vocoder_path), Path(self.vocoder_config_path)
+            return Path(self.vocoder_path), Path(self.vocoder_config_path)
         vocoder_path, vocoder_config_path, _ = self.manager.download_model(vocoder_name)
-        return model_path, config_path, vocoder_path, vocoder_config_path
+        return vocoder_path, vocoder_config_path
 
     def load_model_by_name(self, model_name: str, vocoder_name: str | None = None) -> Synthesizer:
         """Download and load a released TTS or voice conversion model by name.
@@ -238,8 +267,9 @@ class TTS(nn.Module):
         Returns:
             The loaded model.
         """
-        model_path, config_path, vocoder_path, vocoder_config_path = self.download_model_by_name(
-            model_name, vocoder_name
+        model = self.manager.load_model(model_name)
+        vocoder_path, vocoder_config_path = self._download_vocoder(
+            self.manager.get_model_item(model_name), vocoder_name
         )
         common_args: dict[str, Any] = {
             "vocoder_checkpoint": vocoder_path,
@@ -249,12 +279,11 @@ class TTS(nn.Module):
         }
         # Model names have the form `<model_type>/<language>/<dataset>/<model>`
         if model_name.startswith("voice_conversion_models/"):
-            self.voice_converter = self._new_synthesizer(vc_checkpoint=model_path, vc_config=config_path, **common_args)
+            self.voice_converter = self._new_synthesizer(vc_model=model, **common_args)
             return self.voice_converter
         self.model_name = model_name
         self.synthesizer = self._new_synthesizer(
-            tts_checkpoint=model_path,
-            tts_config_path=config_path,
+            tts_model=model,
             encoder_checkpoint=self.encoder_path,
             encoder_config=self.encoder_config_path,
             **common_args,

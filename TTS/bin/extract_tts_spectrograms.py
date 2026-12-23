@@ -16,6 +16,7 @@ from TTS.config import load_config
 from TTS.tts.configs.shared_configs import BaseTTSConfig
 from TTS.tts.datasets import TTSDataset, load_tts_samples
 from TTS.tts.models import setup_model
+from TTS.tts.models.base_tacotron import BaseTacotron
 from TTS.tts.models.base_tts import BaseTTS
 from TTS.tts.utils.speakers import SpeakerManager
 from TTS.tts.utils.text.tokenizer import TTSTokenizer
@@ -323,7 +324,7 @@ def main(arg_list: list[str] | None = None) -> None:
     num_params = count_parameters(model)
     print(f"\n > Model has {num_params} parameters", flush=True)
     # set r
-    r = 1 if config.model.lower() == "glow_tts" else model.decoder.r
+    r = model.decoder.r if isinstance(model, BaseTacotron) else 1
     own_loader = setup_loader(config, ap, r, model.speaker_manager, meta_data)
 
     extract_spectrograms(

@@ -21,7 +21,7 @@ def parse_args(arg_list: list[str] | None) -> argparse.Namespace:
         description="""Compute embedding vectors for each audio file in a dataset and store them keyed by `{dataset_name}#{file_path}` in a .pth file\n\n"""
         """
         Example runs:
-        python TTS/bin/compute_embeddings.py --model_path speaker_encoder_model.pth --config_path speaker_encoder_config.json  --config_dataset_path dataset_config.json
+        python TTS/bin/compute_embeddings.py --config_dataset_path dataset_config.json
 
         python TTS/bin/compute_embeddings.py --model_path speaker_encoder_model.pth --config_path speaker_encoder_config.json  --formatter_name coqui --dataset_path /path/to/vctk/dataset --dataset_name my_vctk --meta_file_train /path/to/vctk/metafile_train.csv --meta_file_val /path/to/vctk/metafile_eval.csv
         """,
@@ -30,14 +30,15 @@ def parse_args(arg_list: list[str] | None) -> argparse.Namespace:
     parser.add_argument(
         "--model_path",
         type=str,
-        help="Path to model checkpoint file. It defaults to the released speaker encoder.",
-        default="https://github.com/coqui-ai/TTS/releases/download/speaker_encoder_model/model_se.pth.tar",
+        help="Path to the speaker encoder checkpoint file, or a Hugging Face repository ID. "
+        "It defaults to the H/ASP speaker encoder used for YourTTS.",
+        default="tts-hub/speaker_encoder_hasp",
     )
     parser.add_argument(
         "--config_path",
         type=str,
-        help="Path to model config file. It defaults to the released speaker encoder config.",
-        default="https://github.com/coqui-ai/TTS/releases/download/speaker_encoder_model/config_se.json",
+        help="Path to the speaker encoder config file. Not needed if `model_path` is a Hugging Face repository ID.",
+        default="",
     )
     parser.add_argument(
         "--config_dataset_path",

@@ -211,7 +211,7 @@ class Bark(BaseTTS):
         metadata = {"name": self.config["model"]}
         return voice, metadata
 
-    def get_voices(self, voice_dir: str | os.PathLike[Any]) -> dict[str, Path]:
+    def get_voices(self, voice_dir: str | os.PathLike[Any] | None) -> dict[str, Path]:
         """Return all available voices in the given directory.
 
         Args:
@@ -222,10 +222,9 @@ class Bark(BaseTTS):
         """
         # For Bark we overwrite the base method to also allow loading the npz
         # files included with the original model.
-        voice_dir = Path(voice_dir)
-        if not voice_dir.is_dir():
+        if voice_dir is None or not Path(voice_dir).is_dir():
             return {}
-        return {path.stem: path for path in voice_dir.iterdir() if path.suffix in (".npz", ".pth")}
+        return {path.stem: path for path in Path(voice_dir).iterdir() if path.suffix in (".npz", ".pth")}
 
     def load_voice_file(
         self,

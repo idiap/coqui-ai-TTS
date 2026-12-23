@@ -615,9 +615,9 @@ def brspeech(root_path, meta_file, ignored_speakers=None):
             if line.startswith("wav_filename"):
                 continue
             cols = line.split("|")
-            wav_file = os.path.join(root_path, cols[0])
-            text = cols[2]
-            speaker_id = cols[3]
+            wav_file = os.path.join(root_path, cols[0].strip())
+            text = cols[2].strip()
+            speaker_id = cols[3].strip()
             # ignore speakers
             if isinstance(ignored_speakers, list) and speaker_id in ignored_speakers:
                 continue
