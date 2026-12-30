@@ -432,7 +432,8 @@ def load_wav(
         x, _ = sf.read(filename)
     if x.ndim != 1:
         logger.warning("Found multi-channel audio. Converting to mono: %s", filename)
-        x = librosa.to_mono(x)
+        # SoundFile returns (frames, channels); librosa.to_mono expects channels first.
+        x = librosa.to_mono(x.T)
     return x
 
 
