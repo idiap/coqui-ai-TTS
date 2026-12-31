@@ -77,12 +77,12 @@ def spec_to_mel(
         - mel : :math:`[B,C,T]`
     """
     global mel_basis
-    fmax_dtype_device = f"{n_fft}_{fmax}_{spec.dtype}_{spec.device}"
-    if fmax_dtype_device not in mel_basis:
+    key = (n_fft, num_mels, sample_rate, fmin, fmax, spec.dtype, spec.device)
+    if key not in mel_basis:
         # TODO: switch librosa to torchaudio
         mel = librosa.filters.mel(sr=sample_rate, n_fft=n_fft, n_mels=num_mels, fmin=fmin, fmax=fmax)
-        mel_basis[fmax_dtype_device] = torch.from_numpy(mel).to(dtype=spec.dtype, device=spec.device)
-    mel = torch.matmul(mel_basis[fmax_dtype_device], spec)
+        mel_basis[key] = torch.from_numpy(mel).to(dtype=spec.dtype, device=spec.device)
+    mel = torch.matmul(mel_basis[key], spec)
     return amp_to_db(mel)
 
 
