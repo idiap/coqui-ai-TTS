@@ -5,6 +5,8 @@ from dataclasses import dataclass
 
 import librosa
 import numpy as np
+import pytest
+import soundfile as sf
 from coqpit import Coqpit
 
 from tests import get_tests_input_path, get_tests_path
@@ -98,3 +100,15 @@ class TestNumpyTransforms(unittest.TestCase):
         wav_resample = np_transforms.load_wav(filename=WAV_FILE, resample=True, sample_rate=16000)
         self.assertEqual(wav.shape, (self.sample_wav.shape[0],))
         self.assertNotEqual(wav_resample.shape, (self.sample_wav.shape[0],))
+
+
+@pytest.mark.parametrize("resample", [False, True])
+def test_load_wav_downmixes_stereo(tmp_path, resample):
+    stereo = np.column_stack([np.full(1600, 0.2, dtype=np.float32), np.full(1600, 0.4, dtype=np.float32)])
+    wav_path = tmp_path / "stereo.wav"
+    sf.write(wav_path, stereo, 16000)
+
+    wav = np_transforms.load_wav(filename=str(wav_path), sample_rate=16000, resample=resample)
+
+    assert wav.shape == (1600,)
+    np.testing.assert_allclose(wav, np.full(1600, 0.3, dtype=np.float32), atol=1e-3)
